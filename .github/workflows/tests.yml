@@ -60,6 +60,33 @@ jobs:
         run: |
           python -m pytest -q --durations=15
 
+  cross-sdk:
+    name: VQE and QPE cross-simulator checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install ".[cross-sdk]"
+      - name: Check the Hamiltonian, frozen VQE states and QPE ancillas
+        run: |
+          python -m vqe.cross_sdk hamiltonian --output results/cross_sdk/h2_hamiltonian.json
+          python -m vqe.cross_sdk replay --case toy --profile-repeats 3 --output results/cross_sdk/toy.json
+          python -m vqe.cross_sdk replay --case h2 --profile-repeats 3 --output results/cross_sdk/h2_replay.json
+          python -m vqe.cross_sdk qpe --profile-repeats 3 --output results/cross_sdk/h2_qpe.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cross-sdk-validation
+          path: results/cross_sdk/*.json
+
   full-tests:
     name: full integration tests
     if: github.event_name != 'pull_request'

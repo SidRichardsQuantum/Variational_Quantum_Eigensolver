@@ -77,36 +77,45 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
   prebuilt Hamiltonians. Check the rendered diagrams and refresh affected
   notebook figures with the benchmark artifact exporter.
 
-## Priority 3: Optional Cross-SDK Validation And Benchmarking
+## Priority 3: Finite-Shot VQE Measurement Benchmark
 
-Use [quantum-backend-bench](https://github.com/SidRichardsQuantum/Quantum_Backend_Bench)
-as an optional tool for validating small workloads produced by this package.
-Reuse its translation and local simulator adapters. Keep chemistry inputs,
-solver execution, and interpretation of energies here.
+How much does qubit-wise commuting Pauli grouping change energy precision at a
+fixed shot budget?
 
-1. **Check the H₂ Hamiltonian.** Export the resolved weighted Pauli terms,
-   including the identity coefficient, with explicit mapping and wire order.
-   Translate for a second SDK and compare the dense matrices in the same basis
-   within a declared numerical tolerance. Make this a standalone check that
-   can run before circuit export is available.
-2. **Replay a frozen VQE state.** Exercise circuit export first with a small
-   explicit Hamiltonian and RY-CZ, then with H₂ and decomposed UCCSD. Export
-   reference preparation, gate order, and final parameter bindings from one
-   noiseless run. Compare its energy in Hartree on PennyLane and a second local
-   simulator. Use individual Pauli expectations to diagnose disagreement and
-   report the variational error against exact diagonalization separately.
-3. **Compare QPE ancilla distributions.** Start with a basis-state input. Fix
-   the resolved Hamiltonian, evolution time, Trotter step count and term order,
-   and ancilla count. After aligning output bit order, compare the full analytic
-   distributions using total variation distance and check the derived energies.
-   For sampled runs, report shot uncertainty.
-4. **Profile validated circuits.** Record depth, gate counts, and repeated
-   execution timings under matching shot and measurement settings. Report setup
-   and translation time separately from circuit execution and end-to-end solver
-   time. Identify cache hits.
+- Reuse the validated two-qubit RY-CZ and H₂ UCCSD states with their parameters
+  frozen. For each state, compare measuring each non-identity Pauli term in its
+  own setting with measuring compatible terms together using the optional
+  `quantum-backend-bench` grouping helper. Add the identity contribution exactly
+  in both estimates.
+- Give each strategy 1,000 and 10,000 total shots per run. Split each budget as
+  evenly as possible across its settings, assign leftover shots in a fixed order,
+  and repeat each comparison with the same 30 seeds.
+- For each state, strategy, and budget, report the number of settings, shots per
+  setting, and the mean signed and root-mean-square energy errors in Hartree
+  across seeds. Use the analytic expectation of the same frozen state as the
+  reference so the comparison isolates measurement error.
 
-Keep the integration optional and test its dependency set independently of base
-installation. Save the workload, bound parameters, environment, execution
-settings, and native simulator results alongside benchmark outputs so each
-comparison can be reproduced. Report unsupported circuit operations explicitly.
-Measurement-cost studies belong in the [notebook benchmark roadmap](notebooks/BENCHMARK_ROADMAP.md#cross-sdk-validation-and-measurement-cost).
+## Priority 3: Cross-SDK Solver Validation
+
+Extend the optional `quantum-backend-bench` checks on PennyLane and Qiskit Aer,
+starting with the VQD overlap penalty and then mapping consistency.
+
+- **VQD overlap penalty.** Freeze pairs of noiseless H₂ state preparations.
+  Apply the first preparation followed by the inverse of the second on Aer.
+  Compare the all-zero probability with the squared state overlap used by VQD.
+  Cover identical, orthogonal, and partially overlapping states so the check
+  distinguishes overlap magnitude from squared overlap.
+- **Mapping consistency.** Prepare the same physical H₂ state under Jordan–Wigner,
+  parity, and Bravyi–Kitaev. Export each Hamiltonian together with its encoded
+  reference and preparation circuit. Compare energies across mappings and SDKs,
+  then decode each output to occupation-number order and compare probabilities.
+- **Noise-channel agreement.** Extend circuit export to preserve the wire and
+  placement of an amplitude-damping channel through gate decomposition. First
+  check that an occupied qubit has excited-state probability `1 − γ` after
+  damping. Then apply the channel at the same point in a frozen H₂ circuit and
+  compare energy and individual Pauli expectations at matched damping strengths.
+- **VarQRTE observable trajectories.** Once the trajectory reconstruction helpers
+  are available, replay frozen states at initial, intermediate, and final times.
+  Measure a time-varying Pauli observable on both SDKs. Report the difference
+  between SDKs and each trajectory’s error against exact evolution on the same
+  time grid.

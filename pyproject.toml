@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vqe-pennylane"
-version = "0.3.31"
+version = "0.3.32"
 description = "Quantum Simulation Suite with VQE, QPE, and QITE modules (PennyLane-based)"
 readme = { file = "README.md", content-type = "text/markdown" }
 authors = [{ name = "Sid Richards", email = "siddrichards@hotmail.co.uk" }]
@@ -39,6 +39,7 @@ Issues = "https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/
 Documentation = "https://sidrichardsquantum.github.io/Variational_Quantum_Eigensolver/"
 
 [project.optional-dependencies]
+cross-sdk = ["quantum-backend-bench[qiskit]==0.2.15"]
 dev = [
   "pytest>=8.0",
   "black==26.1.0",

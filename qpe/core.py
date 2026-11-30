@@ -137,6 +137,51 @@ def controlled_powered_evolution(
             )
 
 
+def _make_qpe_circuit(H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots_i):
+    """Build the solver QNode from a Hamiltonian in canonical evolution order."""
+    num_qubits = len(hf_bits)
+
+    ancilla_wires = list(range(int(n_ancilla)))
+    system_wires = list(range(int(n_ancilla), int(n_ancilla) + num_qubits))
+
+    dev_name = "default.mixed" if bool(norm_noise) else "default.qubit"
+    dev = qml.device(dev_name, wires=int(n_ancilla) + num_qubits)
+
+    wire_map = {i: system_wires[i] for i in range(num_qubits)}
+    H_sys = H.map_wires(wire_map)
+
+    analytic_mode = shots_i is None
+
+    @qml.qnode(dev)
+    def circuit():
+        qml.BasisState(np.array(hf_bits, dtype=int), wires=system_wires)
+
+        for a in ancilla_wires:
+            qml.Hadamard(wires=a)
+
+        for k, a in enumerate(ancilla_wires):
+            power = int(n_ancilla) - 1 - k
+            controlled_powered_evolution(
+                hamiltonian=H_sys,
+                system_wires=system_wires,
+                control_wire=a,
+                t=float(t),
+                power=power,
+                trotter_steps=int(trotter_steps),
+                noise_params=(norm_noise or None),
+            )
+
+        inverse_qft(ancilla_wires)
+        if analytic_mode:
+            return qml.probs(wires=ancilla_wires)
+        return qml.sample(wires=ancilla_wires)
+
+    if shots_i is not None:
+        circuit = qml.set_shots(circuit, shots=shots_i)
+
+    return circuit
+
+
 # ---------------------------------------------------------------------
 # Hartree–Fock Reference Energy
 # ---------------------------------------------------------------------
@@ -347,47 +392,11 @@ def run_qpe(
     # -------------------------
     # Compute
     # -------------------------
-    num_qubits = len(hf_bits)
+    circuit = _make_qpe_circuit(
+        H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots_i
+    )
 
-    ancilla_wires = list(range(int(n_ancilla)))
-    system_wires = list(range(int(n_ancilla), int(n_ancilla) + num_qubits))
-
-    dev_name = "default.mixed" if bool(norm_noise) else "default.qubit"
-    dev = qml.device(dev_name, wires=int(n_ancilla) + num_qubits)
-
-    wire_map = {i: system_wires[i] for i in range(num_qubits)}
-    H_sys = H.map_wires(wire_map)
-
-    analytic_mode = shots_i is None
-
-    @qml.qnode(dev)
-    def circuit():
-        qml.BasisState(np.array(hf_bits, dtype=int), wires=system_wires)
-
-        for a in ancilla_wires:
-            qml.Hadamard(wires=a)
-
-        for k, a in enumerate(ancilla_wires):
-            power = int(n_ancilla) - 1 - k
-            controlled_powered_evolution(
-                hamiltonian=H_sys,
-                system_wires=system_wires,
-                control_wire=a,
-                t=float(t),
-                power=power,
-                trotter_steps=int(trotter_steps),
-                noise_params=(norm_noise or None),
-            )
-
-        inverse_qft(ancilla_wires)
-        if analytic_mode:
-            return qml.probs(wires=ancilla_wires)
-        return qml.sample(wires=ancilla_wires)
-
-    if shots_i is not None:
-        circuit = qml.set_shots(circuit, shots=shots_i)
-
-    if analytic_mode:
+    if shots_i is None:
         prob_vector = np.array(circuit(), dtype=float).reshape(-1)
         probs = {
             format(idx, f"0{int(n_ancilla)}b"): float(prob)

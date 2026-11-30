@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.32] - November 30, 2026
+
+### Added
+
+- Add an optional `cross-sdk` extra for Python 3.11 and 3.12. Validate the H₂
+  Hamiltonian matrix, replay frozen RY-CZ and H₂ UCCSD states, and compare H₂
+  QPE ancilla probabilities and decoded energies on PennyLane and Qiskit Aer.
+- Add `--profile-repeats` to the replay and QPE checks. JSON reports include
+  decomposed circuit depth and gate counts, individual execution times, setup
+  and translation times, solver wall time, and solver cache status. A dedicated
+  CI job runs the checks and uploads the reports.
+
+### Documentation
+
+- Document the checks in the usage guide and H₂ reproducibility notebook.
+  Add roadmap experiments for finite-shot Pauli grouping, VQD overlaps,
+  mapping consistency, amplitude damping, and VarQRTE trajectories.
+
 ## [0.3.31] - November 30, 2026
 
 ### Documentation

@@ -82,21 +82,9 @@ different failure modes rather than duplicating the decision-map workflow.
 
 ## Cross-SDK Validation And Measurement Cost
 
-Build on the optional integration in the
-[package engineering roadmap](../ROADMAP.md#priority-3-optional-cross-sdk-validation-and-benchmarking).
-Prioritize two questions using this package's existing small-system workloads:
-
-- Does a frozen VQE state give matching energies across local SDKs, and how does
-  execution cost vary for the same circuit and measurement task? Start with a
-  small explicit Hamiltonian and H2. Report energy disagreement separately from
-  ground-state error, repeated execution timings, and decomposed gate counts.
-  Require actual SDK execution in addition to neutral translation verification.
-- How much can qubit-wise commuting Pauli grouping reduce measurement settings
-  for a useful VQE energy estimate? Reuse quantum-backend-bench's grouping helper
-  on the same Hamiltonians and frozen states. Compare grouped and ungrouped
-  estimates at equal total shot budgets, reporting group counts, energy bias,
-  and uncertainty across repeats. Keep this a finite-shot evaluation study;
-  grouping alone does not demonstrate faster analytic VQE optimization.
+Use the validated frozen states to compare grouped and term-by-term energy
+measurements. The [finite-shot benchmark plan](../ROADMAP.md#priority-3-finite-shot-vqe-measurement-benchmark)
+specifies the shot budgets, seed count, and error metrics.
 
 Extend an existing reproducibility or ansatz benchmark where practical. Add a
 dedicated notebook only if these questions cannot be answered clearly there.

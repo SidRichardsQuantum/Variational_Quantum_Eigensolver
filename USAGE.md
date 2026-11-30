@@ -47,6 +47,7 @@ Workflows and APIs for:
   - [Cache semantics](#cache-semantics)
 
 - [Reproducibility](#reproducibility)
+  - [Cross-SDK validation](#cross-sdk-validation)
 - [Testing](#testing)
 - [Citation](#citation)
 - [Author](#author)
@@ -873,6 +874,26 @@ qite run-qrte --force
 ```
 
 ---
+
+## Cross-SDK validation
+
+On Python 3.11 or 3.12, install the optional dependencies and run the local
+PennyLane and Qiskit Aer checks. Each command writes its results to JSON and
+exits with a nonzero status on disagreement.
+
+```bash
+python -m pip install 'vqe-pennylane[cross-sdk]'
+python -m vqe.cross_sdk hamiltonian --output results/cross_sdk/h2_hamiltonian.json
+python -m vqe.cross_sdk replay --case toy --output results/cross_sdk/toy.json
+python -m vqe.cross_sdk replay --case h2 --profile-repeats 7 --output results/cross_sdk/h2_vqe.json
+python -m vqe.cross_sdk qpe --profile-repeats 7 --output results/cross_sdk/h2_qpe.json
+```
+
+The checks compare the H₂ Hamiltonian matrix, frozen VQE energies and states,
+and the H₂ QPE ancilla distribution and decoded energy. On `replay` and `qpe`,
+`--profile-repeats N` adds one warm-up and N timed analytic executions per
+simulator (N ≥ 2). Reports include individual timings, gate counts, and the
+separate costs of setup, translation, and the solver run.
 
 ## Testing
 

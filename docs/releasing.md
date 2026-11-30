@@ -23,6 +23,8 @@ The advisory NumPy 2 probe runs only when the tests workflow is started manually
 
 Pushing a tag runs the same lint, Python 3.10/3.11/3.12 tests, full integration
 tests, package validation, Studio browser checks, and docs build used by CI.
+The tests workflow also installs the optional cross-SDK extra on Python 3.12,
+runs the VQE and QPE comparisons, and uploads their JSON reports.
 Publishing waits for all of them. The tag must exactly match
 `v<project.version>` and its commit must be reachable from `main`.
 Manual publishing must also select a matching tag, not a branch.
