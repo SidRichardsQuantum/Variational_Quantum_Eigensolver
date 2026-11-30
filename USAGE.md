@@ -15,6 +15,7 @@ Workflows and APIs for:
 - [Core Execution Model](#core-execution-model)
 - [Supported Molecule Inputs](#supported-molecule-inputs)
 - [Installation](#installation)
+- [Experiment Studio and Progress Observers](#experiment-studio-and-progress-observers)
 - [General Conventions](#general-conventions)
 - [Method Support Summary](#method-support-summary)
 - [Quickstart](#quickstart)
@@ -207,7 +208,7 @@ python -c "import vqe, qpe, qite, common; print('All stacks OK')"
 
 ## Experiment Studio and Progress Observers
 
-Version 0.3.28 adds an optional browser interface for VQE and ADAPT-VQE.
+Experiment Studio provides a browser interface for VQE, ADAPT-VQE, and VarQITE.
 From a source checkout with the package installed, run `python -m studio` and
 open `http://127.0.0.1:8000`. Studio is excluded from the wheel and source
 distribution. See the [Studio guide](docs/studio.md) for Codespaces setup,
@@ -215,7 +216,12 @@ comparisons, JSON exports, cancellation, and persistence behavior. Queued and
 running experiments can be cancelled from their cards or detail views; Ctrl-C
 cancels unfinished work and cleans up isolated workers.
 
-Python callers can observe actual energy samples without using Studio:
+To continue from a completed noiseless Studio VQE run, open it and choose
+**Refine with VarQITE**. Studio reuses the source parameters, problem, and ansatz.
+When the refinement finishes, choose **Compare with source** to see the energy
+change and, when recorded, the combined compute time.
+
+Python callers can observe energy samples during a run:
 
 ```python
 from vqe import run_vqe
@@ -223,10 +229,18 @@ from vqe import run_vqe
 result = run_vqe(steps=10, plot=False, progress_callback=print)
 ```
 
-`run_adapt_vqe()` accepts the same optional callback. Observers receive fresh
+`run_adapt_vqe()` and `run_qite()` accept the same optional callback. Observers receive fresh
 status dictionaries synchronously; a cache hit emits a single `cache_hit` event.
 Callbacks are excluded from cache identity, and their exceptions propagate.
-A completed iteration budget is not a convergence or accuracy certificate.
+VQE and VarQITE use a fixed update budget by default. To stop early, pass
+`energy_tol` in Hartree and set `patience` to the number of consecutive updates
+whose absolute energy changes must be at or below that tolerance. Inspect
+`result["termination"]["reason"]` to see why the run ended. A small energy
+change alone does not establish ground-state accuracy.
+
+Both runners accept `initial_params` for a warm start. Supply finite values
+with the shape expected by the selected ansatz. The starting parameters and
+stopping settings are part of the cache key.
 
 ---
 
@@ -657,7 +671,7 @@ Notes:
 qpe \
   --molecule H2 \
   --noisy \
-  --p-dep 0.05
+  --depolarizing-prob 0.05
 ```
 
 ---
@@ -696,8 +710,8 @@ from qite.core import run_qite, run_qrte
 | Mode         | Purpose                       |
 | ------------ | ----------------------------- |
 | `run`        | noiseless parameter evolution |
-| `eval-noise` | noisy measurement             |
-| `sweep`      | multi-noise statistics        |
+| `eval-noise` | noisy measurement or multi-seed noise sweep |
+| `run-qrte`   | real-time parameter evolution |
 
 ---
 
@@ -799,7 +813,7 @@ In practice that usually means:
 ```bash
 qite eval-noise \
   --molecule H2 \
-  --dep 0.02
+  --depolarizing-prob 0.02
 ```
 
 ---
@@ -809,7 +823,7 @@ qite eval-noise \
 ```bash
 qite eval-noise \
   --molecule H2 \
-  --sweep-dep 0,0.02,0.04 \
+  --sweep-levels 0,0.02,0.04 \
   --seeds 0,1,2
 ```
 

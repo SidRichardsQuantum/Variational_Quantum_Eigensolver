@@ -5,9 +5,9 @@
 
 # -------------------------------------------------------------------
 # Jupyter notebooks
-# Show as notebooks on GitHub (not raw JSON)
+# GitHub Linguist recognizes .ipynb by extension
 # -------------------------------------------------------------------
-*.ipynb linguist-language=Jupyter Notebook diff=ipynb
+*.ipynb diff=ipynb
 
 # -------------------------------------------------------------------
 # Binary files (don’t diff, don’t try to merge)

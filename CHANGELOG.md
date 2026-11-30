@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.31] - November 30, 2026
+
+### Documentation
+
+- Correct the QPE and VarQITE noise commands and clarify how to run a
+  multi-seed noise sweep with `qite eval-noise`.
+- Document Studio VQE refinement with VarQITE, progress callbacks, supplied
+  initial parameters, and optional energy-change stopping in the usage guide.
+- Reorganize the engineering roadmap around future work and outline optional
+  cross-simulator checks with `quantum-backend-bench` for H₂ Hamiltonians,
+  frozen VQE states, and QPE ancilla distributions, followed by circuit profiling.
+
 ## [0.3.30] - September 21, 2026
 
 ### Added
