@@ -104,7 +104,7 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
 
 ## Priority 3: Finite-Shot VQE Measurement Benchmark
 
-The [completed finite-shot benchmark](notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb)
+The [completed finite-shot benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb)
 compares PennyLane qubit-wise commuting groups with individual measurements on
 frozen RY-CZ and H₂ UCCSD states at 1,000 and 10,000 shots across 30 seeds.
 It reports bias, observed RMSE, and the exact RMSE for each allocation.

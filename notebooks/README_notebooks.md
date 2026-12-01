@@ -194,8 +194,8 @@ Paths:
 | Notebook | Purpose | Style |
 | -------- | ------- | ----- |
 | `benchmarks/vqe/H2/Ansatz_Comparison.ipynb` | Compare H2 VQE ansätze, including exact-reference checks | Mixed |
-| [Finite-shot VQE](benchmarks/vqe/H2/Finite_Shot_VQE.ipynb) | Compare grouped and individual measurements at fixed shot budgets | Package client |
-| [Excited-state identification](benchmarks/vqe/H2/Excited_State_Identification.ipynb) | Assign H2 solver states using exact sector overlaps | Package client |
+| [Finite-shot VQE](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb) | Compare grouped and individual measurements at fixed shot budgets | Package client |
+| [Excited-state identification](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb) | Assign H2 solver states using exact sector overlaps | Package client |
 | `benchmarks/vqe/H2/Mapping_Comparison.ipynb` | Compare fermion-to-qubit mappings for H2 | Package client |
 | `benchmarks/vqe/H2/Noise_Scan.ipynb` | Multi-seed H2 noise statistics benchmark | Package client |
 | `benchmarks/vqe/H2/Noise_Robustness_Benchmark.ipynb` | Compare built-in H2 VQE noise channels under one shared multi-seed protocol and rank sensitivity | Mixed |

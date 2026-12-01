@@ -78,8 +78,8 @@ Total benchmark notebooks: **33**.
 ### VQE
 
 - `vqe/H2/Ansatz_Comparison.ipynb`
-- [Finite-shot VQE measurement precision](vqe/H2/Finite_Shot_VQE.ipynb)
-- [Excited-state identification by sector and overlap](vqe/H2/Excited_State_Identification.ipynb)
+- [Finite-shot VQE measurement precision](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb)
+- [Excited-state identification by sector and overlap](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
 - `vqe/H2/Mapping_Comparison.ipynb`
 - `vqe/H2/Noise_Robustness_Benchmark.ipynb`
 - `vqe/H2/Noise_Scan.ipynb`

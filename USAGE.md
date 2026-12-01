@@ -569,7 +569,7 @@ Reconstruct state `i` in eigenvalue order from the returned rows:
 state = np.asarray(result["states_real"][i]) + 1j * np.asarray(result["states_imag"][i])
 ```
 
-The [H₂ excited-state notebook](notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
+The [H₂ excited-state notebook](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
 uses these vectors to calculate overlaps with exact sector eigenstates.
 
 Example:

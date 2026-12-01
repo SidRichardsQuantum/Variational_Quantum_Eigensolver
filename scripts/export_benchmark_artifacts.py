@@ -193,7 +193,9 @@ def _notebook_tables(
         html_text = "".join(html) if isinstance(html, list) else str(html)
         readable = _dataframe_from_html_table(html_text)
         records = output.get("metadata", {}).get("benchmark_records")
-        numeric = pd.DataFrame.from_records(records) if records is not None else readable
+        numeric = (
+            pd.DataFrame.from_records(records) if records is not None else readable
+        )
         return numeric, readable
     raise RuntimeError(f"No HTML table found in {notebook_path}:{cell_index}")
 

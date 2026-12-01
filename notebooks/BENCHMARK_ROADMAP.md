@@ -19,7 +19,7 @@ notebooks or any new solver family.
 Question: do method rankings or excited-state assignments change when references
 and trial states are compared within the intended physical sector?
 
-- The [H₂ identification benchmark](benchmarks/vqe/H2/Excited_State_Identification.ipynb)
+- The [H₂ identification benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
   compares full-space and sector spectra and reports spin, particle number,
   sector weight, and energy variance. Use its H₂ case to validate the shared
   reference API and Studio display, and its expanded QSE pool for the
@@ -95,7 +95,7 @@ error target over the entire scan.
 ### H₂ equilibrium bond length at a fixed measurement budget
 
 How precisely can sampled VQE energies locate the bond minimum? Extend the
-[finite-shot benchmark](benchmarks/vqe/H2/Finite_Shot_VQE.ipynb) by freezing
+[finite-shot benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb) by freezing
 one optimized state per geometry near equilibrium. Compare grouped and
 individual measurements with the same total shots across the scan. Fit the
 same local quadratic to the exact, analytic VQE, and sampled energy curves.
@@ -116,7 +116,7 @@ optimization work.
 ### H₂ singlet–triplet gap along a bond stretch
 
 Can the solvers follow the lowest singlet and triplet as their gap narrows?
-Extend the [excited-state identification benchmark](benchmarks/vqe/H2/Excited_State_Identification.ipynb)
+Extend the [excited-state identification benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
 with a bond-length scan. Compare SSVQE and QSE with its original and expanded
 operator pools. At each geometry, assign states using total spin and overlap
 with the exact spin-resolved eigenspaces at two electrons and zero spin
@@ -154,7 +154,7 @@ an inaccurate occupation pattern.
 ### Bright and dark excitations in H₂
 
 Which assigned excited states carry electric-dipole absorption intensity?
-Extend the [excited-state identification benchmark](benchmarks/vqe/H2/Excited_State_Identification.ipynb)
+Extend the [excited-state identification benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
 with a transition-dipole observable. Compute ground-to-excited-state transition
 dipoles and compare oscillator strengths with FCI transition-density results
 in the same basis. Plot a stick spectrum with excitation energy on the
@@ -168,7 +168,7 @@ different failure modes rather than duplicating the decision-map workflow.
 
 ## Cross-SDK Validation And Measurement Cost
 
-The [finite-shot VQE notebook](benchmarks/vqe/H2/Finite_Shot_VQE.ipynb) supplies
+The [finite-shot VQE notebook](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb) supplies
 the PennyLane baseline and the analytic RMSE for the replay check. Reuse that
 notebook for the [optional grouping-helper comparison](../ROADMAP.md#priority-3-finite-shot-vqe-measurement-benchmark).
 
