@@ -347,6 +347,49 @@ def _solve_generalized_evp(
     return evals_out, diag, X @ vectors[:, :k_eff]
 
 
+def _project_state(Hmat, psi, op_specs, *, k, eps, return_states):
+    """Project the Hamiltonian onto the operator images of a prepared state."""
+    num_wires = Hmat.shape[0].bit_length() - 1
+
+    # Precompute O_i|psi>
+    wire_order = list(range(int(num_wires)))
+
+    Opsi: List[np.ndarray] = []
+    for spec in op_specs:
+        A = _pauli_op_from_spec(spec)
+        Omat = np.array(qml.matrix(A, wire_order=wire_order), dtype=complex)
+        Opsi.append(Omat @ psi)
+
+    m = len(Opsi)
+    Hs = np.zeros((m, m), dtype=complex)
+    Ss = np.zeros((m, m), dtype=complex)
+
+    # Compute H_ij = <O_i psi| H |O_j psi>, S_ij = <O_i psi|O_j psi>
+    H_Opsi = [Hmat @ v for v in Opsi]
+    for i in range(m):
+        vi = Opsi[i]
+        for j in range(m):
+            Hs[i, j] = np.vdot(vi, H_Opsi[j])
+            Ss[i, j] = np.vdot(vi, Opsi[j])
+
+    evals, diag, coeffs = _solve_generalized_evp(Hs, Ss, eps=float(eps), k=int(k))
+
+    result = {
+        "eigenvalues": [float(x) for x in evals],
+        "H_subspace": _json_safe_complex_matrix(Hs),
+        "S_subspace": _json_safe_complex_matrix(Ss),
+        "diagnostics": diag,
+        "num_qubits": int(num_wires),
+    }
+
+    if return_states:
+        states = (np.column_stack(Opsi) @ coeffs).T
+        result["states_real"] = states.real.tolist()
+        result["states_imag"] = states.imag.tolist()
+
+    return result
+
+
 # ================================================================
 # Main entrypoint
 # ================================================================
@@ -559,51 +602,77 @@ def run_qse(
     # 5) Build subspace matrices Hs and Ss
     # ------------------------------------------------------------
     Hmat = np.array(qml.matrix(H, wire_order=range(num_wires)), dtype=complex)
-
-    # Precompute O_i|psi>
-    wire_order = list(range(int(num_wires)))
-
-    Opsi: List[np.ndarray] = []
-    for spec in op_specs:
-        A = _pauli_op_from_spec(spec)
-        Omat = np.array(qml.matrix(A, wire_order=wire_order), dtype=complex)
-        Opsi.append(Omat @ psi)
-
-    m = len(Opsi)
-    Hs = np.zeros((m, m), dtype=complex)
-    Ss = np.zeros((m, m), dtype=complex)
-
-    # Compute H_ij = <O_i psi| H |O_j psi>, S_ij = <O_i psi|O_j psi>
-    H_Opsi = [Hmat @ v for v in Opsi]
-    for i in range(m):
-        vi = Opsi[i]
-        for j in range(m):
-            Hs[i, j] = np.vdot(vi, H_Opsi[j])
-            Ss[i, j] = np.vdot(vi, Opsi[j])
-
-    # ------------------------------------------------------------
-    # 6) Solve generalized EVP
-    # ------------------------------------------------------------
-    evals, diag, coeffs = _solve_generalized_evp(Hs, Ss, eps=float(eps), k=int(k))
-
-    # ------------------------------------------------------------
-    # 7) Save
-    # ------------------------------------------------------------
-    result = {
-        "eigenvalues": [float(x) for x in evals],
-        "H_subspace": _json_safe_complex_matrix(Hs),
-        "S_subspace": _json_safe_complex_matrix(Ss),
-        "diagnostics": diag,
-        "num_qubits": int(num_wires),
-        "config": cfg,
-    }
-
-    if return_states:
-        states = (np.column_stack(Opsi) @ coeffs).T
-        result["states_real"] = states.real.tolist()
-        result["states_imag"] = states.imag.tolist()
-
+    result = _project_state(
+        Hmat, psi, op_specs, k=k, eps=eps, return_states=return_states
+    )
+    result["config"] = cfg
     save_run_record(prefix, {"config": cfg, "result": result})
     print(f"\n💾 Saved QSE run record: results/vqe/{prefix}.json\n")
 
     return result
+
+
+def compare_h2_excitation(
+    hamiltonian, state, *, mapping, include_single_exchanges=False
+):
+    """Compare H₂ pools against the (N=2, Ms=0) spectrum, optionally testing each exchange alone."""
+    from common.encoding import encoding_cnots
+    from common.sectors import sector_spectrum
+
+    psi = np.asarray(state, dtype=complex)
+    if psi.shape != (16,) or not np.isclose(np.linalg.norm(psi), 1, atol=1e-8, rtol=0):
+        raise ValueError("Expected a normalized four-qubit H₂ statevector")
+    matrix = np.asarray(qml.matrix(hamiltonian, wire_order=range(4)), dtype=complex)
+    energies, vectors = sector_spectrum(
+        matrix, 4, electrons=2, twice_ms=0, mapping=mapping
+    )
+    groups = np.split(
+        np.arange(len(energies)), np.flatnonzero(np.diff(energies) > 1e-8) + 1
+    )
+    levels = [float(energies[group[0]]) for group in groups]
+    if len(levels) < 2:
+        raise ValueError("The sector has no distinct first excitation")
+
+    pool = _build_hamiltonian_topk_pool(hamiltonian, num_wires=4, max_ops=24)
+    # Conjugate each occupation-basis X pair by the source encoding's CNOTs.
+    exchanges = []
+    for pair in ((0, 2), (1, 3)):
+        mask = np.zeros(4, dtype=int)
+        mask[list(pair)] = 1
+        for control, target in encoding_cnots(4, mapping):
+            mask[target] ^= mask[control]
+        wires = tuple(np.flatnonzero(mask))
+        exchanges.append(PauliWordSpec("X" * len(wires), wires))
+
+    runs = []
+    variants = [("original", pool)]
+    if include_single_exchanges:
+        variants.extend(
+            [("alpha", pool + [exchanges[0]]), ("beta", pool + [exchanges[1]])]
+        )
+    variants.append(("both", pool + exchanges))
+    for name, operators in variants:
+        result = _project_state(
+            matrix, psi, operators, k=2, eps=1e-8, return_states=True
+        )
+        states = np.array(result["states_real"]) + 1j * np.array(result["states_imag"])
+        weights = abs(vectors.conj().T @ states[-1]) ** 2
+        runs.append(
+            {
+                "pool": name,
+                "rank": result["diagnostics"]["kept_rank"],
+                "energies": result["eigenvalues"],
+                "weights": (
+                    [float(weights[group].sum()) for group in groups]
+                    if len(states) == 2
+                    else None
+                ),
+            }
+        )
+    source_energy = float(np.vdot(psi, matrix @ psi).real)
+    return {
+        "levels": levels,
+        "runs": runs,
+        "source_energy": source_energy,
+        "ground_error_mHa": abs(source_energy - levels[0]) * 1000,
+    }

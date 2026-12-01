@@ -443,3 +443,65 @@ thead {
   height: 10px;
   background: none;
 }
+
+.replay-link {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+main.replay {
+  display: block;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 20px;
+  line-height: 1.55;
+}
+.exchange-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.exchange-control input {
+  width: auto;
+  accent-color: var(--accent);
+}
+#spectrum {
+  display: block;
+  width: 100%;
+  background: var(--panel);
+  border-radius: 8px;
+  font: 13px system-ui, sans-serif;
+  fill: var(--muted);
+}
+#spectrum line {
+  stroke: var(--muted);
+}
+#spectrum .energy-marker,
+#spectrum .found {
+  fill: var(--accent);
+  font-weight: bold;
+}
+.replay-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.replay-table th, .replay-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 4px;
+  text-align: right;
+}
+.replay-table th:first-child {
+  text-align: left;
+}
+
+.pool-table-scroll {
+  overflow-x: auto;
+}
+#live-controls {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px 12px;
+}

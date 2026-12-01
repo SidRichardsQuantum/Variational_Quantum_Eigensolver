@@ -6,6 +6,51 @@ only computational implementation. No generative AI, image generation, frontend
 framework, Node runtime, or web dependency is added to `pip install vqe-pennylane`.
 The studio runs from a source checkout; it is not installed in the Python wheel.
 
+Open **Explore the H₂ excitation replay** in the Studio header to compare two
+recorded QSE runs. Toggle **Include exchange operators** to see which exact
+energy level each pool recovers in the two-electron, zero-spin-projection
+sector. The comparison reads the published benchmark table and runs locally
+without submitting a solver job.
+
+### Find the first excitation from a saved run
+
+In experiment history, open **View** on a completed, noiseless four-qubit H₂
+VQE run and select **Find the first excitation**. Toggle **X₀X₂ (α spin)** and
+**X₁X₃ (β spin)** independently. The table compares all four pools on the same
+saved statevector. The chart highlights the selected pool and shows its overlaps. The analysis uses the source artifact’s Pauli Hamiltonian
+(coefficients stored to ten decimal places) for QSE and exact diagonalization.
+Exchange operators follow the source qubit mapping. The energy plot shows the
+second returned QSE energy against the two-electron, zero-spin-projection
+spectrum. Overlaps include the full eigenspace at each distinct sector energy.
+**View source VQE run** returns to the preparation. The analysis URL includes
+its artifact digest so returning to it checks the same preparation.
+
+For a reproducible comparison, choose the registry H₂ geometry, STO-3G,
+Jordan–Wigner mapping, UCCSD, Adam, step size 0.15 and seed 0. Leave the
+energy-change tolerance empty. Change only the optimizer step count.
+
+| VQE updates | VQE absolute error from sector E0 (mHa) | Original pool rank | Original E1 overlap | Rank with both exchanges | E1 overlap with both exchanges |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2.34236 | 2 | 0.0% | 4 | 100.0% |
+| 5 | 5.63678 | 2 | 0.0% | 4 | 100.0% |
+| 60 | 0.02435 | 2 | 0.0% | 4 | 100.0% |
+
+In all three runs, the original pool's second state was E3 (+0.479836 Ha).
+The pool with both exchanges recovered E1 (−0.532479 Ha) even at one VQE update.
+
+Each exchange alone retained rank 3. The two single-exchange calculations
+agreed to the precision shown for these preparations.
+
+| VQE updates | X₀X₂ alone, state 1 (Ha) | X₁X₃ alone, state 1 (Ha) | E1 overlap for either | E2 overlap for either |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | −0.324099 | −0.324099 | 42.5% | 57.5% |
+| 5 | −0.290001 | −0.290001 | 33.1% | 66.9% |
+| 60 | −0.311915 | −0.311915 | 39.2% | 60.8% |
+
+The single-exchange result lay between E1 and E2 at every step count.
+The 60-step preparation had the smallest ground-state error, yet its
+single-exchange E1 overlap was lower than the one-step preparation’s.
+
 ## Run in a fresh Codespace
 
 From the repository root, use **Python 3.12** (the package supports 3.10–3.12).

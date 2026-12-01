@@ -39,6 +39,19 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}")
                 expect(page.locator("#connection")).to_have_text("Python connected")
+                page.get_by_role(
+                    "link", name="Explore the H₂ excitation replay"
+                ).click()
+                assignment = page.locator("#assignment")
+                expect(assignment).to_contain_text("E3 with 0.0% overlap")
+                expect(page.locator("#comparison")).to_contain_text("-0.532479")
+                exchanges = page.get_by_label("Include exchange operators")
+                exchanges.check()
+                expect(assignment).to_contain_text("E1 with 100.0% overlap")
+                expect(page.locator("#spectrum .found")).to_contain_text("E1 · target")
+                exchanges.uncheck()
+                expect(page.locator("#spectrum .found")).to_contain_text("E3")
+                page.get_by_role("link", name="Experiment composer").click()
                 expect(page.locator("#fields label")).to_have_count(10)
                 expect(page.locator('[name="settings.steps"]')).to_have_value("75")
                 expect(page.locator('[name="problem.basis"]')).to_have_value("sto-3g")
@@ -94,6 +107,29 @@ def main():
                 expect(page.locator("#detail-content")).to_contain_text(
                     "Completed iterations"
                 )
+                page.get_by_role("button", name="Find the first excitation").click()
+                expect(page.locator("#assignment")).to_contain_text(
+                    "0.0% overlap with E1"
+                )
+                expect(page.locator("#spectrum .energy-marker")).to_have_count(4)
+                alpha = page.get_by_label("X₀X₂ (α spin)")
+                beta = page.get_by_label("X₁X₃ (β spin)")
+                alpha.check()
+                assignment = page.locator("#assignment")
+                expect(assignment).to_contain_text("X₀X₂ · State 1")
+                expect(assignment).to_contain_text("Retained rank: 3")
+                beta.check()
+                expect(page.locator("#assignment")).to_contain_text(
+                    "100.0% overlap with E1"
+                )
+                alpha.uncheck()
+                expect(assignment).to_contain_text("X₁X₃ · State 1")
+                expect(assignment).to_contain_text("Retained rank: 3")
+                beta.uncheck()
+                expect(assignment).to_contain_text("Original · State 1")
+                expect(page.locator("#comparison")).to_contain_text("Retained rank")
+                page.get_by_role("link", name="View source VQE run").click()
+                expect(page.locator("dialog")).to_be_visible()
                 with page.expect_download() as download:
                     page.get_by_role("button", name="Export JSON").click()
                 payload = json.loads(Path(download.value.path()).read_text())

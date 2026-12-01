@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>H₂ excitation replay · VQE Experiment Studio</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/h2-excitation.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="mark" aria-hidden="true">ψ</span><strong>VQE Experiment Studio</strong></div>
+      <a class="replay-link" href="/">← Experiment composer</a>
+    </header>
+    <main class="replay">
+      <div class="eyebrow">H₂ / RECORDED BENCHMARK</div>
+      <h1>Which state did you actually find?</h1>
+      <p>Find the first excited level (E1) of H₂ with two electrons and zero spin projection.
+        Each quantum subspace expansion (QSE) uses the same VQE reference.
+        Change the operators available to QSE and follow its second returned state.</p>
+      <p id="replay-status" role="status">Loading the recorded results…</p>
+      <section id="replay-results" hidden>
+        <div id="recorded-controls"><label class="exchange-control"><input type="checkbox" id="exchanges" /> Include exchange operators</label></div>
+        <fieldset id="live-controls" hidden>
+          <legend>Occupation-basis exchanges</legend>
+          <label class="exchange-control"><input type="checkbox" id="alpha" /> X₀X₂ (α spin)</label>
+          <label class="exchange-control"><input type="checkbox" id="beta" /> X₁X₃ (β spin)</label>
+        </fieldset>
+        <h2>Exact sector levels</h2>
+        <p class="muted" id="chart-help">Energy in hartree (Ha). The dot marks the level found by QSE. The percentages give squared overlaps with the exact levels.</p>
+        <svg id="spectrum" viewBox="0 0 500 225" role="img" aria-label="Exact energy levels and squared overlaps"></svg>
+        <p id="assignment" role="status"></p>
+        <h2 id="comparison-title">Compare the recorded runs</h2>
+        <div class="pool-table-scroll"><table class="replay-table">
+          <thead><tr><th scope="col">QSE result</th><th scope="col">Original pool</th><th scope="col">With exchanges</th></tr></thead>
+          <tbody id="comparison"></tbody>
+        </table></div>
+      </section>
+      <p class="footnote">Source · <a class="replay-link" href="https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb">H₂ excited-state identification notebook</a></p>
+    </main>
+  </body>
+</html>

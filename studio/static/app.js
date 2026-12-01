@@ -177,6 +177,12 @@ async function view(row, refresh = false) {
         $("notice").textContent = "VQE parameters selected for refinement. Matching problem and circuit preparation are checked before submission. Change method to start independently.";
         $("composer").scrollIntoView({behavior: "smooth"});
       }));
+    if (full.can_find_excitation) {
+      const query = new URLSearchParams({ source: full.id, digest: full.artifact_digest });
+      actions.append(button("Find the first excitation", () => {
+        window.location.assign("/h2-excitation.html?" + query);
+      }));
+    }
     const sourceRef = full.result?.initialization?.provenance;
     const source = sourceRef && latestRows.find((r) =>
       r.artifact?.split("/").at(-1) === sourceRef.artifact &&
@@ -449,6 +455,11 @@ async function poll() {
 }
 $("close").addEventListener("click", () => $("detail").close());
 $("detail").addEventListener("close", () => {
+  const url = new URL(location.href);
+  if (url.searchParams.has("run")) {
+    url.searchParams.delete("run");
+    history.replaceState(null, "", url);
+  }
   detailId = null;
 });
 $("compare").addEventListener("click", async () => {
@@ -520,6 +531,8 @@ try {
   $("run").disabled = false;
   $("notice").textContent = "Idle · ready to configure";
   poll();
+  const sourceId = new URLSearchParams(location.search).get("run");
+  if (sourceId) await view({ id: sourceId });
 } catch (error) {
   showError(error);
   $("connection").textContent = "Unable to load catalogue · reload to retry";

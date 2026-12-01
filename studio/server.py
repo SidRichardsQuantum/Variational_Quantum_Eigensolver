@@ -1,13 +1,15 @@
 """Local-only HTTP API and static UI; use private Codespaces port forwarding."""
 
 import argparse
+import csv
 import json
 import os
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
+from . import excitation
 from .adapter import catalogue, json_bytes
 from .jobs import Jobs
 
@@ -50,6 +52,23 @@ def make_server(host="127.0.0.1", port=8000):
             path = urlsplit(self.path).path
             if path == "/api/catalogue":
                 self.send(200, json_bytes({**catalogue(), "submission_token": token}))
+            elif path == "/api/replays/h2-excitation":
+                table = (
+                    STATIC.parents[1]
+                    / "notebooks/benchmarks/_artifacts/tables"
+                    / "h2_excited_state_identification.csv"
+                )
+                try:
+                    with table.open(newline="", encoding="utf-8") as stream:
+                        rows = [
+                            row
+                            for row in csv.DictReader(stream)
+                            if row["method"] in {"QSE", "QSE + exchanges"}
+                        ]
+                except OSError:
+                    self.send(404, json_bytes({"error": "Benchmark table unavailable"}))
+                    return
+                self.send(200, json_bytes(rows))
             elif path == "/api/runs":
                 # Avoid transferring statevectors/parameter histories on every poll.
                 rows = jobs.history()
@@ -70,13 +89,29 @@ def make_server(host="127.0.0.1", port=8000):
                 self.send(200, json_bytes(rows))
             elif path.startswith("/api/runs/"):
                 run_id = path.removeprefix("/api/runs/")
+                is_excitation = run_id.endswith("/h2-excitation")
+                if is_excitation:
+                    run_id = run_id.removesuffix("/h2-excitation")
                 row = next((r for r in jobs.history() if r["id"] == run_id), None)
+                if row and is_excitation:
+                    digest = parse_qs(urlsplit(self.path).query).get("digest", [""])[0]
+                    try:
+                        comparison = excitation.analyze(row, digest)
+                    except (ValueError, TypeError, KeyError) as exc:
+                        self.send(400, json_bytes({"error": str(exc)}))
+                        return
+                    self.send(200, json_bytes(comparison))
+                    return
+                if row:
+                    row["can_find_excitation"] = excitation.available(row)
                 self.send(
                     200 if row else 404, json_bytes(row or {"error": "Run not found"})
                 )
             elif path in {
                 "/",
                 "/app.js",
+                "/h2-excitation.html",
+                "/h2-excitation.mjs",
                 "/model.mjs",
                 "/style.css",
                 "/ui.mjs",

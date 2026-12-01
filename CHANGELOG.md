@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.34] - December 1, 2026
+
+### Added
+
+- Replay the published H₂ excited-state benchmark in Studio and inspect how
+  the QSE operator pool changes the exact sector level reached by state 1.
+- Analyze a completed four-qubit H₂ VQE preparation using its saved statevector
+  and Hamiltonian. Toggle the two spin exchanges independently to compare four
+  pools by retained rank, energy, and squared overlap with each exact sector level.
+  The analysis links back to the source run and checks its artifact digest.
+- Document the 1-, 5-, and 60-update H₂ comparison. Each single exchange
+  produced a mixture of E1 and E2, while both exchanges recovered E1 at all
+  three step counts.
+
 ## [0.3.33] - December 1, 2026
 
 ### Added

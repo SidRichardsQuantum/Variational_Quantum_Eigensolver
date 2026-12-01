@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 import pytest
 
-from studio import adapter
+from studio import adapter, excitation
 from studio.history import artifacts, find_artifact
 from studio.jobs import Jobs
 from studio.server import make_server
@@ -121,6 +121,13 @@ def test_real_h2_defaults_cache_and_artifact():
     assert len(rows) == 1
     assert rows[name]["result"]["cache_hit"] is False
     assert adapter.json_bytes(cached)
+    source = rows[name]
+    assert excitation.available(source)
+    with pytest.raises(ValueError, match="changed"):
+        excitation.analyze(source, "outdated")
+    analysis = excitation.analyze(source, source["artifact_digest"])
+    assert analysis["source_id"] == source["id"]
+    assert analysis["source_energy"] == pytest.approx(fresh["energy"], abs=1e-8)
 
 
 def wait_for(predicate, timeout=30):

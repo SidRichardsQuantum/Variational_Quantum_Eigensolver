@@ -217,6 +217,12 @@ comparisons, JSON exports, cancellation, and persistence behavior. Queued and
 running experiments can be cancelled from their cards or detail views; Ctrl-C
 cancels unfinished work and cleans up isolated workers.
 
+Choose **Explore the H₂ excitation replay** for the recorded benchmark. To
+analyze your own saved four-qubit H₂ preparation, open **View** on a completed
+noiseless VQE run and choose **Find the first excitation**. Toggle the α and β
+exchanges independently to compare retained rank, energy, and exact sector
+overlaps across all four QSE pools.
+
 To continue from a completed noiseless Studio VQE run, open it and choose
 **Refine with VarQITE**. Studio reuses the source parameters, problem, and ansatz.
 When the refinement finishes, choose **Compare with source** to see the energy

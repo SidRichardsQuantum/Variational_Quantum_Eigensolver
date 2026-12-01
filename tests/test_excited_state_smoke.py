@@ -562,3 +562,52 @@ def test_excited_state_cli_omitted_stepsize_uses_solver_default(
 
     assert ssvqe_called["stepsize"] == 0.4
     assert vqd_called["stepsize"] == 0.4
+
+
+@pytest.mark.parametrize("mapping", ["jordan_wigner", "parity", "bravyi_kitaev"])
+def test_qse_compares_saved_h2_preparation_in_its_mapping(mapping):
+    from common.problem import resolve_problem
+    from vqe.qse import compare_h2_excitation
+
+    problem = resolve_problem(molecule="H2", mapping=mapping)
+    # An intentionally unoptimized HF state. Its encoded index changes by mapping.
+    state = np.zeros(16)
+    state[int("".join(map(str, problem.reference_state)), 2)] = 1
+    analysis = compare_h2_excitation(
+        problem.hamiltonian, state, mapping=mapping, include_single_exchanges=True
+    )
+    original, alpha, beta, expanded = analysis["runs"]
+    assert [run["pool"] for run in analysis["runs"]] == [
+        "original",
+        "alpha",
+        "beta",
+        "both",
+    ]
+    for single in (alpha, beta):
+        assert single["rank"] == 3
+        np.testing.assert_allclose(single["weights"], [0, 0.5, 0.5, 0], atol=1e-9)
+        assert single["energies"][1] == pytest.approx(np.mean(analysis["levels"][1:3]))
+    assert analysis["ground_error_mHa"] > 1
+    assert original["rank"] == 2
+    assert original["weights"][1] == pytest.approx(0, abs=1e-9)
+    assert expanded["rank"] == 4
+    assert expanded["weights"][1] == pytest.approx(1, abs=1e-9)
+    assert expanded["energies"][1] == pytest.approx(analysis["levels"][1])
+
+
+def test_single_exchanges_flip_distinct_occupation_pairs():
+    from vqe.qse import compare_h2_excitation
+
+    # Distinct orbital energies distinguish the two spin exchanges on |1100>.
+    state = np.eye(16)[12]
+    analysis = compare_h2_excitation(
+        -qml.Z(2) - 2 * qml.Z(3),
+        state,
+        mapping="jordan_wigner",
+        include_single_exchanges=True,
+    )
+    original, alpha, beta, both = analysis["runs"]
+    assert original["weights"] is None
+    np.testing.assert_allclose(alpha["energies"], [-3, -1])
+    np.testing.assert_allclose(beta["energies"], [-3, 1])
+    assert both["rank"] == 3
