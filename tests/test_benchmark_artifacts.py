@@ -16,6 +16,21 @@ ARTIFACTS = BENCHMARKS / "_artifacts"
 MANIFEST = ARTIFACTS / "benchmark_manifest.json"
 
 EXPECTED_TABLE_COLUMNS = {
+    "finite_shot_vqe.csv": {
+        "system",
+        "method",
+        "shots",
+        "settings",
+        "n_runs",
+        "rmse_Ha",
+    },
+    "h2_excited_state_identification.csv": {
+        "method",
+        "sector_level",
+        "assigned_weight",
+        "sector_weight",
+        "sector_E1_weight",
+    },
     "h2_cross_method_runtime.csv": {"method", "elapsed_s"},
     "h2_noise_reference.csv": {
         "seed",
@@ -156,6 +171,11 @@ def test_exporter_is_idempotent() -> None:
     env = os.environ.copy()
     env.setdefault("PYTHONUTF8", "1")
 
+    def snapshot():
+        paths = [RESULTS, *(p for p in ARTIFACTS.rglob("*") if p.is_file())]
+        return {p: p.read_bytes() for p in paths}
+
+    before = snapshot()
     subprocess.run(
         [sys.executable, "scripts/export_benchmark_artifacts.py"],
         cwd=ROOT,
@@ -163,17 +183,4 @@ def test_exporter_is_idempotent() -> None:
         check=True,
     )
 
-    result = subprocess.run(
-        [
-            "git",
-            "diff",
-            "--exit-code",
-            "notebooks/benchmarks/RESULTS.md",
-            "notebooks/benchmarks/_artifacts",
-        ],
-        cwd=ROOT,
-        env=env,
-        text=True,
-        capture_output=True,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert snapshot() == before

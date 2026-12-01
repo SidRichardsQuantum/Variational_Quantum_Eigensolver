@@ -562,6 +562,16 @@ Require a converged noiseless VQE reference.
 - QSE
 - EOM-QSE
 
+To inspect QSE states in Python, pass `return_states=True` to `vqe.qse.run_qse`.
+Reconstruct state `i` in eigenvalue order from the returned rows:
+
+```python
+state = np.asarray(result["states_real"][i]) + 1j * np.asarray(result["states_imag"][i])
+```
+
+The [H₂ excited-state notebook](notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
+uses these vectors to calculate overlaps with exact sector eigenstates.
+
 Example:
 
 ```bash

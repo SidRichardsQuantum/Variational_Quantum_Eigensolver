@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.33] - December 1, 2026
+
+### Added
+
+- Compare term-by-term and qubit-wise commuting Pauli measurements on frozen
+  RY-CZ and H₂ VQE states at 1,000 and 10,000 total shots. The benchmark reports
+  expected and observed energy errors with paired uncertainty intervals.
+- Add exact diagonalization in a fixed particle-number and spin-projection
+  sector and optional statevectors from `run_qse(return_states=True)`. A new
+  H₂ notebook uses overlaps to identify the levels reached by VQD, SSVQE, and
+  QSE and shows how adding exchange operators changes the QSE excitation.
+- Include both studies in the benchmark index and artifact export, with
+  figures and downloadable result tables.
+
 ## [0.3.32] - November 30, 2026
 
 ### Added

@@ -2,6 +2,16 @@
   "description": "Curated benchmark artifacts exported from saved benchmark notebook outputs. Raw results/ and images/ files are local caches, not this published evidence set.",
   "figures": [
     {
+      "notebook": "vqe/H2/Excited_State_Identification.ipynb",
+      "path": "_artifacts/figures/h2_excited_state_overlaps.png",
+      "title": "H2 Excited-State Overlaps"
+    },
+    {
+      "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
+      "path": "_artifacts/figures/finite_shot_vqe.png",
+      "title": "Finite-Shot VQE Energy Precision"
+    },
+    {
       "notebook": "vqe/H2/Ansatz_Comparison.ipynb",
       "path": "_artifacts/figures/h2_ansatz_comparison.png",
       "title": "H2 Ansatz Comparison"
@@ -19,6 +29,24 @@
   ],
   "schema_version": 1,
   "tables": [
+    {
+      "csv": "_artifacts/tables/finite_shot_vqe_differences.csv",
+      "md": "_artifacts/tables/finite_shot_vqe_differences.md",
+      "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
+      "title": "Paired Finite-Shot RMSE Differences"
+    },
+    {
+      "csv": "_artifacts/tables/finite_shot_vqe.csv",
+      "md": "_artifacts/tables/finite_shot_vqe.md",
+      "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
+      "title": "Finite-Shot VQE Energy Precision"
+    },
+    {
+      "csv": "_artifacts/tables/h2_excited_state_identification.csv",
+      "md": "_artifacts/tables/h2_excited_state_identification.md",
+      "notebook": "vqe/H2/Excited_State_Identification.ipynb",
+      "title": "H2 Excited-State Identification"
+    },
     {
       "csv": "_artifacts/tables/h2_cross_method_runtime.csv",
       "md": "_artifacts/tables/h2_cross_method_runtime.md",

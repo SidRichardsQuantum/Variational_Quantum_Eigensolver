@@ -17,11 +17,11 @@ committed.
 | Default calibration | 3 | Are the package defaults justified by calibration sweeps? |
 | Non-molecule model Hamiltonians | 3 | Does expert-mode Hamiltonian input work beyond chemistry? |
 | QPE calibration and noise | 3 | How sensitive is QPE to ancilla count, evolution time, shots, and noise? |
-| VQE H2 benchmark studies | 10 | How do ansatzes, mappings, noisy channels, and excited-state solvers behave on H2? |
+| VQE H2 benchmark studies | 12 | How do ansatzes, mappings, noisy channels, and excited-state solvers behave on H2? |
 | VQE H3+ benchmark studies | 2 | How do ansatzes behave on a larger hydrogen ion panel? |
 | QITE / QRTE dynamics | 1 | How does projected real-time evolution compare with exact evolution on H2? |
 
-Total benchmark notebooks: **31**.
+Total benchmark notebooks: **33**.
 
 ## Method Selection Notes
 
@@ -78,6 +78,8 @@ Total benchmark notebooks: **31**.
 ### VQE
 
 - `vqe/H2/Ansatz_Comparison.ipynb`
+- [Finite-shot VQE measurement precision](vqe/H2/Finite_Shot_VQE.ipynb)
+- [Excited-state identification by sector and overlap](vqe/H2/Excited_State_Identification.ipynb)
 - `vqe/H2/Mapping_Comparison.ipynb`
 - `vqe/H2/Noise_Robustness_Benchmark.ipynb`
 - `vqe/H2/Noise_Scan.ipynb`

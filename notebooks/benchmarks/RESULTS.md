@@ -62,6 +62,18 @@ generated section below.
 
 ## Curated Figures
 
+### H2 Excited-State Overlaps
+
+Source notebook: `vqe/H2/Excited_State_Identification.ipynb`
+
+![H2 Excited-State Overlaps](_artifacts/figures/h2_excited_state_overlaps.png)
+
+### Finite-Shot VQE Energy Precision
+
+Source notebook: `vqe/H2/Finite_Shot_VQE.ipynb`
+
+![Finite-Shot VQE Energy Precision](_artifacts/figures/finite_shot_vqe.png)
+
 ### H2 Ansatz Comparison
 
 Source notebook: `vqe/H2/Ansatz_Comparison.ipynb`
@@ -81,6 +93,53 @@ Source notebook: `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb`
 ![Low-Qubit VQE Benchmark](_artifacts/figures/low_qubit_vqe.png)
 
 ## Curated Tables
+
+### Paired Finite-Shot RMSE Differences
+
+Source notebook: `vqe/H2/Finite_Shot_VQE.ipynb`
+
+CSV artifact: `_artifacts/tables/finite_shot_vqe_differences.csv`
+
+| System | Total shots | Observed grouped − individual (mHa) | 95% paired interval (mHa) | Expected grouped − individual (mHa) |
+| --- | --- | --- | --- | --- |
+| RY-CZ toy | 1000 | 0.04 | -6.30 to 6.05 | -1.86 |
+| RY-CZ toy | 10000 | -1.53 | -3.46 to 0.42 | -0.59 |
+| H2 | 1000 | 2.56 | -0.71 to 5.89 | -1.67 |
+| H2 | 10000 | -0.39 | -1.63 to 0.91 | -0.52 |
+
+### Finite-Shot VQE Energy Precision
+
+Source notebook: `vqe/H2/Finite_Shot_VQE.ipynb`
+
+CSV artifact: `_artifacts/tables/finite_shot_vqe.csv`
+
+| System | Strategy | Total shots | Settings | Expected RMSE (mHa) | Observed RMSE (mHa) | 95% interval (mHa) |
+| --- | --- | --- | --- | --- | --- | --- |
+| RY-CZ toy | Term by term | 1000 | 3 | 21.46 | 21.22 | 15.45 to 26.38 |
+| RY-CZ toy | Term by term | 10000 | 3 | 6.79 | 7.44 | 5.86 to 8.86 |
+| RY-CZ toy | QWC groups | 1000 | 2 | 19.59 | 21.26 | 16.59 to 25.73 |
+| RY-CZ toy | QWC groups | 10000 | 2 | 6.20 | 5.91 | 4.55 to 7.25 |
+| H2 | Term by term | 1000 | 14 | 13.57 | 9.79 | 7.64 to 11.72 |
+| H2 | Term by term | 10000 | 14 | 4.29 | 3.91 | 2.89 to 4.83 |
+| H2 | QWC groups | 1000 | 5 | 11.90 | 12.35 | 9.86 to 14.67 |
+| H2 | QWC groups | 10000 | 5 | 3.76 | 3.51 | 2.75 to 4.22 |
+
+### H2 Excited-State Identification
+
+Source notebook: `vqe/H2/Excited_State_Identification.ipynb`
+
+CSV artifact: `_artifacts/tables/h2_excited_state_identification.csv`
+
+| Method | State index | Energy (Ha) | Most likely sector level(s) | In target sector | First excitation (full space) | First excitation (target sector) |
+| --- | --- | --- | --- | --- | --- | --- |
+| VQD | 0 | -1.137246 | 0 | 100.0% | 0.0% | 0.0% |
+| VQD | 1 | 0.478702 | 3 | 100.0% | 0.0% | 0.0% |
+| SSVQE | 0 | -1.137246 | 0 | 100.0% | 0.0% | 0.0% |
+| SSVQE | 1 | -0.351190 | 1, 2 | 100.0% | 0.0% | 50.0% |
+| QSE | 0 | -1.137270 | 0 | 100.0% | 0.0% | 0.0% |
+| QSE | 1 | 0.479836 | 3 | 100.0% | 0.0% | 0.0% |
+| QSE + exchanges | 0 | -1.137270 | 0 | 100.0% | 0.0% | 0.0% |
+| QSE + exchanges | 1 | -0.532479 | 1 | 100.0% | 0.0% | 100.0% |
 
 ### H2 Cross-Method Runtime
 

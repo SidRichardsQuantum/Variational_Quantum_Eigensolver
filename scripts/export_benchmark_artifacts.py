@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import shutil
 from html.parser import HTMLParser
@@ -19,6 +20,18 @@ START = "<!-- benchmark-artifacts:start -->"
 END = "<!-- benchmark-artifacts:end -->"
 
 FIGURE_SPECS = [
+    {
+        "title": "H2 Excited-State Overlaps",
+        "notebook": "vqe/H2/Excited_State_Identification.ipynb",
+        "cell": 7,
+        "target": FIGURES / "h2_excited_state_overlaps.png",
+    },
+    {
+        "title": "Finite-Shot VQE Energy Precision",
+        "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
+        "cell": 6,
+        "target": FIGURES / "finite_shot_vqe.png",
+    },
     {
         "title": "H2 Ansatz Comparison",
         "source": ROOT / "images/vqe/H2/ansatz_conv_Adam_s0.png",
@@ -41,6 +54,24 @@ FIGURE_SPECS = [
 ]
 
 TABLE_SPECS = [
+    {
+        "title": "Paired Finite-Shot RMSE Differences",
+        "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
+        "cell": 8,
+        "target": "finite_shot_vqe_differences",
+    },
+    {
+        "title": "Finite-Shot VQE Energy Precision",
+        "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
+        "cell": 5,
+        "target": "finite_shot_vqe",
+    },
+    {
+        "title": "H2 Excited-State Identification",
+        "notebook": "vqe/H2/Excited_State_Identification.ipynb",
+        "cell": 6,
+        "target": "h2_excited_state_identification",
+    },
     {
         "title": "H2 Cross-Method Runtime",
         "notebook": "comparisons/H2/Cross_Method_Comparison.ipynb",
@@ -150,7 +181,9 @@ def _dataframe_from_html_table(html_text: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=headers)
 
 
-def _first_html_table(notebook_path: Path, cell_index: int) -> pd.DataFrame:
+def _notebook_tables(
+    notebook_path: Path, cell_index: int
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
     cell = notebook["cells"][cell_index]
     for output in cell.get("outputs", []):
@@ -158,7 +191,10 @@ def _first_html_table(notebook_path: Path, cell_index: int) -> pd.DataFrame:
         if not html:
             continue
         html_text = "".join(html) if isinstance(html, list) else str(html)
-        return _dataframe_from_html_table(html_text)
+        readable = _dataframe_from_html_table(html_text)
+        records = output.get("metadata", {}).get("benchmark_records")
+        numeric = pd.DataFrame.from_records(records) if records is not None else readable
+        return numeric, readable
     raise RuntimeError(f"No HTML table found in {notebook_path}:{cell_index}")
 
 
@@ -191,9 +227,18 @@ def _markdown_table(df: pd.DataFrame) -> str:
 def export_figures() -> list[dict[str, str]]:
     exported: list[dict[str, str]] = []
     for spec in FIGURE_SPECS:
-        source = spec["source"]
+        source = spec.get("source")
         target = spec["target"]
-        if source.exists():
+        if "cell" in spec:
+            notebook = json.loads((BENCHMARKS / spec["notebook"]).read_text())
+            outputs = notebook["cells"][spec["cell"]]["outputs"]
+            png = next(
+                o["data"]["image/png"]
+                for o in outputs
+                if "image/png" in o.get("data", {})
+            )
+            target.write_bytes(base64.b64decode(png))
+        elif source.exists():
             shutil.copy2(source, target)
         elif not target.exists():
             continue
@@ -211,16 +256,17 @@ def export_tables() -> list[dict[str, str]]:
     exported: list[dict[str, str]] = []
     for spec in TABLE_SPECS:
         notebook = BENCHMARKS / str(spec["notebook"])
-        df = _first_html_table(notebook, int(spec["cell"]))
+        df, readable = _notebook_tables(notebook, int(spec["cell"]))
         rows = spec.get("rows")
         if isinstance(rows, int):
             df = df.head(rows)
+            readable = readable.head(rows)
 
         target_stem = str(spec["target"])
         csv_path = TABLES / f"{target_stem}.csv"
         md_path = TABLES / f"{target_stem}.md"
         df.to_csv(csv_path, index=False)
-        md_path.write_text(_markdown_table(df), encoding="utf-8")
+        md_path.write_text(_markdown_table(readable), encoding="utf-8")
         exported.append(
             {
                 "title": str(spec["title"]),

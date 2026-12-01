@@ -297,11 +297,11 @@ def _solve_generalized_evp(
     *,
     eps: float,
     k: int,
-) -> Tuple[List[float], Dict[str, Any]]:
+) -> Tuple[List[float], Dict[str, Any], np.ndarray]:
     """
     Solve H c = E S c with a stable whitening transform and S-eigenvalue cutoff.
 
-    Returns (eigenvalues, diagnostics).
+    Returns ascending energies, diagnostics, and matching subspace coefficients.
     """
     # Hermitize defensively (numerical noise)
     Hs = 0.5 * (Hs + Hs.conj().T)
@@ -330,12 +330,10 @@ def _solve_generalized_evp(
     Ht = X.conj().T @ Hs @ X
     Ht = 0.5 * (Ht + Ht.conj().T)
 
-    evals, _ = np.linalg.eigh(Ht)
-    evals = np.real(evals)
-    evals_sorted = np.sort(evals)
+    evals, vectors = np.linalg.eigh(Ht)
 
     k_eff = int(max(1, k))
-    evals_out = [float(x) for x in evals_sorted[:k_eff]]
+    evals_out = [float(x) for x in evals[:k_eff]]
 
     diag: Dict[str, Any] = {
         "eps": float(eps),
@@ -346,7 +344,7 @@ def _solve_generalized_evp(
         "S_eig_max_kept": float(sk.max()),
         "S_condition_kept": float((sk.max() / sk.min()) if sk.min() > 0 else np.inf),
     }
-    return evals_out, diag
+    return evals_out, diag, X @ vectors[:, :k_eff]
 
 
 # ================================================================
@@ -382,6 +380,7 @@ def run_qse(
     max_ops: int = 24,
     operators: Optional[Sequence[Dict[str, Any]]] = None,
     eps: float = 1e-8,
+    return_states: bool = False,
     # Caching controls
     force: bool = False,
 ):
@@ -405,6 +404,8 @@ def run_qse(
     operators
         Optional explicit operator list (JSON specs). If provided, it overrides pool.
         Each operator spec must be {"type":"pauli_word","word":"...","wires":[...]}.
+    return_states
+        Include statevectors in eigenvalue order as real and imaginary rows.
     eps
         Cutoff threshold on overlap matrix eigenvalues (discard small directions).
     """
@@ -522,6 +523,8 @@ def run_qse(
     cfg.update(problem_metadata(problem))
     cfg["ansatz_kwargs"] = dict(ansatz_kwargs or {})
 
+    if return_states:
+        cfg["return_states"] = True
     cfg["qse_pool"] = pool_norm
     cfg["qse_k"] = int(k)
     cfg["qse_max_ops"] = int(max_ops)
@@ -581,7 +584,7 @@ def run_qse(
     # ------------------------------------------------------------
     # 6) Solve generalized EVP
     # ------------------------------------------------------------
-    evals, diag = _solve_generalized_evp(Hs, Ss, eps=float(eps), k=int(k))
+    evals, diag, coeffs = _solve_generalized_evp(Hs, Ss, eps=float(eps), k=int(k))
 
     # ------------------------------------------------------------
     # 7) Save
@@ -594,6 +597,11 @@ def run_qse(
         "num_qubits": int(num_wires),
         "config": cfg,
     }
+
+    if return_states:
+        states = (np.column_stack(Opsi) @ coeffs).T
+        result["states_real"] = states.real.tolist()
+        result["states_imag"] = states.imag.tolist()
 
     save_run_record(prefix, {"config": cfg, "result": result})
     print(f"\n💾 Saved QSE run record: results/vqe/{prefix}.json\n")

@@ -17,16 +17,39 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
 
 ## Priority 1: Scientific References And State Diagnostics
 
-- Extend small-system exact references to accept an electron-number and
-  spin-projection sector for the solver's resolved geometry, basis, active space,
-  and mapping. Keep the full qubit spectrum as the default and label the reference
-  scope in benchmark outputs and Studio.
+- Expose the existing [sector diagonalization helper](common/sectors.py) through
+  a reference API that accepts the solver's resolved problem and an optional
+  electron-number and spin-projection sector. Keep the full qubit spectrum as
+  the default and return the reference scope alongside the energies.
 - Measure particle number, spin projection, total spin squared, energy variance,
   and selected-sector weight for statevectors and density matrices. Respect the
   qubit encoding when constructing observables and projectors.
 - Validate the diagnostics across supported mappings with a case where the
   sector and full-space spectra differ, a state with known sector leakage, and
   an eigenstate and superposition with known energy variances.
+- First milestone: replay one H₂ preparation and verify that the Python API,
+  benchmark notebook, and Studio agree on the labeled sector, reference energy
+  in hartree, absolute energy error in millihartree, and prepared-state sector weight.
+
+## Priority 1: Replay Published Benchmark Results
+
+- Exercise one real case from each of the finite-shot and excited-state
+  notebooks in regression tests. For a frozen state and fixed shot allocation,
+  check the analytic grouped-measurement RMSE. For H₂ QSE with the expanded
+  operator pool, check the squared overlap with the first sector excitation.
+  Compare with documented reference values using explicit numerical tolerances.
+  Use the full notebook runs to refresh the published tables and figures.
+
+## Priority 2: Molecular Properties
+
+- Start with the signed LiH permanent dipole along the Li-to-H axis in debye.
+  Include the electronic, frozen-core, and nuclear contributions. Validate the
+  package observable at two bond lengths against a classical calculation in
+  the same orbital space.
+- As the rectangular H₄ and H₂ absorption studies need them, expose the
+  spin-summed one-particle density matrix and transition dipoles. Document
+  orbital order, encoding, and units, and check natural occupations and
+  oscillator strengths against full configuration interaction.
 
 ## Priority 2: Complete Existing Solver Workflows
 
@@ -51,9 +74,11 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
 
 ## Priority 2: Incremental Studio Workflow Expansion
 
-- Add explicit geometry and active-space controls through the shared problem
-  resolver. Enable recreation of Python and CLI runs when their inputs can be
-  recovered and verified.
+- Add geometry and active-space controls through the shared problem resolver.
+  Preview the bond length and units, active electrons and orbitals, and qubit
+  count before execution. Reproduce one LiH notebook point in Studio and verify
+  the resolved Hamiltonian fingerprint. Enable recreation of Python and CLI
+  runs when their inputs can be recovered and verified.
 - Expose prepared-state QPE once its Python API is available. Add VQD, SSVQE,
   and QSE-family spectrum views, and display VarQRTE observables against physical
   time. Exercise each workflow through the browser, including cache reuse and
@@ -79,21 +104,14 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
 
 ## Priority 3: Finite-Shot VQE Measurement Benchmark
 
-How much does qubit-wise commuting Pauli grouping change energy precision at a
-fixed shot budget?
+The [completed finite-shot benchmark](notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb)
+compares PennyLane qubit-wise commuting groups with individual measurements on
+frozen RY-CZ and H₂ UCCSD states at 1,000 and 10,000 shots across 30 seeds.
+It reports bias, observed RMSE, and the exact RMSE for each allocation.
 
-- Reuse the validated two-qubit RY-CZ and H₂ UCCSD states with their parameters
-  frozen. For each state, compare measuring each non-identity Pauli term in its
-  own setting with measuring compatible terms together using the optional
-  `quantum-backend-bench` grouping helper. Add the identity contribution exactly
-  in both estimates.
-- Give each strategy 1,000 and 10,000 total shots per run. Split each budget as
-  evenly as possible across its settings, assign leftover shots in a fixed order,
-  and repeat each comparison with the same 30 seeds.
-- For each state, strategy, and budget, report the number of settings, shots per
-  setting, and the mean signed and root-mean-square energy errors in Hartree
-  across seeds. Use the analytic expectation of the same frozen state as the
-  reference so the comparison isolates measurement error.
+- Remaining optional comparison: apply the `quantum-backend-bench` grouping
+  helper to the same Pauli terms. Keep states, budgets, and allocation rules
+  fixed and compare setting counts and analytic RMSE for the resulting groups.
 
 ## Priority 3: Cross-SDK Solver Validation
 
