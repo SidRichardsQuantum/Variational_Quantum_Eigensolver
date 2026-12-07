@@ -317,7 +317,9 @@ def build_molecular_hamiltonian(
     (H, n_qubits)
     """
     unit_norm = normalize_coordinate_unit(unit)
-    coords = np.array(coordinates, dtype=float)
+    # Use the same conversion for registry and explicit geometries across
+    # PennyLane versions so equivalent inputs share a Hamiltonian fingerprint.
+    coords = convert_coordinates(coordinates, from_unit=unit_norm, to_unit="bohr")
     mapping_kw = None if mapping is None else str(mapping).strip().lower()
     encoding_cnots(0, mapping_kw or "jordan_wigner")
     force_openfermion = int(multiplicity) != 1
@@ -329,7 +331,7 @@ def build_molecular_hamiltonian(
             charge=int(charge),
             mult=int(multiplicity),
             basis=basis,
-            unit=unit_norm,
+            unit="bohr",
         )
         if method is not None:
             kwargs["method"] = method
