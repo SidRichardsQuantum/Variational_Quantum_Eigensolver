@@ -11,7 +11,7 @@ Before creating a release tag:
 3. Build the wheel and sdist, run `twine check`, and run
    `python scripts/check_sdist_links.py dist/*.tar.gz`. Package CI also installs
    the built wheel outside the checkout and checks cache writes and CLI imports.
-4. Merge only after the Python 3.10/3.11/3.12 fast tests, `lint`, `package`, and
+4. Merge only after the Python 3.10/3.11/3.12/3.13 fast tests, `lint`, `package`, and
    `studio` checks pass for the release change. Tag the validated commit and
    verify the publish workflow and resulting PyPI version.
 
@@ -19,9 +19,9 @@ Before creating a release tag:
 
 There are no scheduled workflows. Pushes and pull requests run the normal
 checks; manual runs remain available for tests, Studio, Pages, and publishing.
-The advisory NumPy 2 probe runs only when the tests workflow is started manually.
+The fast matrix exercises NumPy 1.x and 2.x on every run.
 
-Pushing a tag runs the same lint, Python 3.10/3.11/3.12 tests, full integration
+Pushing a tag runs the same lint, Python 3.10/3.11/3.12/3.13 tests, full integration
 tests, package validation, Studio browser checks, and docs build used by CI.
 The tests workflow also installs the optional cross-SDK extra on Python 3.12,
 runs the VQE and QPE comparisons, and uploads their JSON reports.
@@ -81,7 +81,7 @@ A failed push leaves the local commit and tag available for inspection.
 Tool versions come from `.[dev]`, matching CI. Installing `black[jupyter]` is
 unnecessary with the current configuration: Black explicitly excludes notebooks.
 Local fast tests exclude `slow` tests. CI runs these fast tests on Python
-3.10/3.11/3.12 and the additional `slow` tests on Python 3.12, covering the full
+3.10/3.11/3.12/3.13 and the additional `slow` tests on Python 3.12, covering the full
 suite without repeating the Python 3.12 fast tests. Both jobs report their
 15 slowest tests to make performance regressions visible. The terminal sequence
 uses the same single-threaded OpenMP/BLAS settings as CI to avoid thread
@@ -91,8 +91,8 @@ oversubscription in these small scientific workloads.
 
 The ready-to-apply ruleset is
 [main.json](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/.github/rulesets/main.json).
-It requires the six checks above on `main`, with an up-to-date branch and no
-bypass actors. It does not require the intentionally advisory NumPy 2 probe.
+It requires the seven checks above on `main`, with an up-to-date branch and no
+bypass actors.
 
 This ruleset is optional branch protection. Until activated, verify the checks
 manually before merging. The tag-triggered publishing gate runs independently

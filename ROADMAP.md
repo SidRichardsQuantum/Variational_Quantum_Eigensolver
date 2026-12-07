@@ -5,9 +5,7 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
 
 ## Priority 0: Installation And Supported Environments
 
-- Expand Python support by testing newer interpreters with a compatible PennyLane
-  and NumPy dependency range. Promote the advisory NumPy compatibility check to
-  required CI coverage once the package supports that range.
+The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
 
 ## Priority 1: CI And Merge Protection
 
@@ -17,35 +15,33 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
 
 ## Priority 1: Scientific References And State Diagnostics
 
-- Expose the existing [sector diagonalization helper](common/sectors.py) through
-  a reference API that accepts the solver's resolved problem and an optional
-  electron-number and spin-projection sector. Keep the full qubit spectrum as
-  the default and return the reference scope alongside the energies.
-- Measure particle number, spin projection, total spin squared, energy variance,
-  and selected-sector weight for statevectors and density matrices. Respect the
-  qubit encoding when constructing observables and projectors.
-- Validate the diagnostics across supported mappings with a case where the
-  sector and full-space spectra differ, a state with known sector leakage, and
-  an eigenstate and superposition with known energy variances.
-- First milestone: replay one H₂ preparation and verify that the Python API,
-  benchmark notebook, and Studio agree on the labeled sector, reference energy
-  in hartree, absolute energy error in millihartree, and prepared-state sector weight.
+- The public `reference_spectrum` API accepts a resolved problem and an optional
+  electron-number and spin-projection sector. `energy_variance` supports pure
+  and mixed states in encoded wire order.
+- `state_diagnostics` measures particle number, spin projection, total spin
+  squared, and sector weight for pure and mixed states. Regression tests cover
+  singlets, triplets, and known leakage under all three supported mappings.
+- The saved H₂ analysis in Studio reports the sector, its ground energy in
+  hartree, the preparation's absolute energy error in millihartree, and its
+  sector weight. Use this case when extending the reference API to other systems.
 
 ## Priority 1: Replay Published Benchmark Results
 
-- Exercise one real case from each of the finite-shot and excited-state
-  notebooks in regression tests. For a frozen state and fixed shot allocation,
-  check the analytic grouped-measurement RMSE. For H₂ QSE with the expanded
-  operator pool, check the squared overlap with the first sector excitation.
-  Compare with documented reference values using explicit numerical tolerances.
+- Fast CI checks the published H₂ grouped-measurement RMSE with five groups
+  of 200 shots on the frozen UCCSD state. The expanded-pool QSE regression
+  checks the squared overlap with the first sector excitation across mappings.
   Use the full notebook runs to refresh the published tables and figures.
 
 ## Priority 2: Molecular Properties
 
-- Start with the signed LiH permanent dipole along the Li-to-H axis in debye.
-  Include the electronic, frozen-core, and nuclear contributions. Validate the
-  package observable at two bond lengths against a classical calculation in
-  the same orbital space.
+- **Package observable.** Compute the signed LiH permanent dipole in debye,
+  with the positive axis pointing from Li to H. Return the active-electron,
+  frozen-core, and nuclear contributions alongside their sum.
+- **Two-bond-length benchmark.** At each of two LiH bond lengths, evaluate the
+  package observable on the exact ground state and compare it with an independent
+  full configuration interaction dipole in the same orbital space. Then evaluate
+  the saved VQE state at that geometry and report its dipole error against the
+  same reference.
 - As the rectangular H₄ and H₂ absorption studies need them, expose the
   spin-summed one-particle density matrix and transition dipoles. Document
   orbital order, encoding, and units, and check natural occupations and
@@ -53,12 +49,9 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
 
 ## Priority 2: Complete Existing Solver Workflows
 
-- **Prepared-state QPE.** Accept a reproducible preparation circuit or a
-  simulator statevector from VQE or VarQITE. Validate dimensions, normalization,
-  wire order, and mapping. Record preparation parameters and provenance in the
-  cache identity, document preparation noise, and keep the phase-unwrapping
-  reference selectable independently. Check analytic ancilla probabilities on
-  known eigenstates and superpositions, then check finite-shot sampling.
+- **Prepared-state QPE.** The Python runner now accepts saved VQE and VarQITE
+  simulator states. Extend this to reproducible gate-level preparation circuits
+  to model preparation noise and report hardware gate costs.
 - **Geometry-scan continuation.** Allow each scan point to start from its
   predecessor's parameters, with an independent chain for each seed. Keep
   independent seeded starts as the default. Check ansatz and parameter
@@ -74,12 +67,14 @@ proposed benchmark notebooks are tracked in the [notebook roadmap](notebooks/BEN
 
 ## Priority 2: Incremental Studio Workflow Expansion
 
-- Add geometry and active-space controls through the shared problem resolver.
-  Preview the bond length and units, active electrons and orbitals, and qubit
-  count before execution. Reproduce one LiH notebook point in Studio and verify
-  the resolved Hamiltonian fingerprint. Enable recreation of Python and CLI
-  runs when their inputs can be recovered and verified.
-- Expose prepared-state QPE once its Python API is available. Add VQD, SSVQE,
+- **Saved LiH dipoles.** Once the two-bond-length benchmark validates the
+  observable, show the signed dipole and its three contributions in the run
+  detail and JSON export for compatible saved LiH VQE runs. Include the bond
+  length, active space, axis convention, and units in both places.
+- Extend the LiH bond-length and active-space controls to other molecular
+  geometries. Enable recreation of Python and CLI runs when their inputs and
+  Hamiltonian fingerprints can be verified.
+- Add VQD, SSVQE,
   and QSE-family spectrum views, and display VarQRTE observables against physical
   time. Exercise each workflow through the browser, including cache reuse and
   export.

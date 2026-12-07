@@ -34,14 +34,11 @@ and trial states are compared within the intended physical sector?
 Question: does VQE or VarQITE preparation increase the probability of obtaining
 the target spectral peak enough to justify its preparation cost?
 
-- Extend an existing QPE calibration or cross-method benchmark with HF, VQE,
-  and VarQITE preparations of the same small problem. Hold evolution time,
-  ancillas, Trotter settings, and decoding policy fixed for the comparison.
-- Report target-state or degenerate-subspace overlap, target-bin/window success
-  probability, decoded energy error, preparation cost, and QPE execution cost.
-  Separate preparation error, Trotter error, finite phase resolution, aliasing,
-  and shot uncertainty; include a case where better preparation does not improve
-  the decoded energy because another error source dominates.
+- The [H₂ calibration sweep](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qpe/H2/Calibration_Sweep.ipynb)
+  compares HF, saved VQE, and saved VarQITE states with fixed QPE settings.
+  It records target-bin probability, energy error, and preparation and QPE times.
+- Extend the comparison to finite-shot confidence intervals, ground-subspace
+  overlap, and the dependence on Trotter steps and phase resolution.
 
 ### Convergence and warm-start efficiency
 

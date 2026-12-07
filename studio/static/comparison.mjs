@@ -26,6 +26,12 @@ function table(headers, rows) {
   wrapper.append(table);
   return wrapper;
 }
+export function phaseTable(rows) {
+  const labels = rows.map(r => r.result.preparation?.method.toUpperCase() ?? "Hartree–Fock");
+  const outcomes = [...new Set(rows.flatMap(r => Object.keys(r.result.probs)))].sort();
+  return table(["Ancilla bits", ...labels.map(label => label + " probability")],
+    outcomes.map(bits => [bits, ...rows.map(r => (r.result.probs[bits] ?? 0).toFixed(6))]));
+}
 export function renderComparison(rows) {
   const content = el("div"),
     comparison = comparisonData(rows);
@@ -56,7 +62,7 @@ export function renderComparison(rows) {
       .filter(({ row }) => row.method === method);
     content.append(
       el("h3", methodLabel(group[0].row)),
-      energyChart(
+      method === "qpe" ? phaseTable(group.map(({row}) => row)) : energyChart(
         group.map(({ row, label }) => ({
           energies: row.result.energies,
           label,

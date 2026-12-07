@@ -11,7 +11,7 @@ import {
 } from "./model.mjs";
 import { el, number, metricList } from "./ui.mjs";
 import { energyChart } from "./charts.mjs";
-import { renderComparison } from "./comparison.mjs";
+import { renderComparison, phaseTable } from "./comparison.mjs";
 const $ = (id) => document.getElementById(id);
 const selected = new Set();
 let latestRows = [],
@@ -34,6 +34,9 @@ async function api(path, options) {
 }
 function renderComposer() {
   controls.clear();
+  syncRegistry(method, config);
+  $("preview-result").textContent = "";
+  $("preview").hidden = config.problem.molecule !== "LiH";
   const initialization = $("initialization");
   initialization.replaceChildren();
   if (config.refinement) {
@@ -46,8 +49,18 @@ function renderComposer() {
       }),
     );
   }
+  if (config.preparation) {
+    initialization.append(
+      el("p", `QPE preparation from ${config.preparation.artifact}`),
+      button("Use Hartree–Fock start", () => {
+        delete config.preparation;
+        renderComposer();
+      }),
+    );
+  }
   $("fields").replaceChildren();
   for (const f of method.fields) {
+    if (f.for_molecule && config.problem.molecule !== f.for_molecule) continue;
     const label = el("label", f.label);
     const control = el(f.type === "enum" ? "select" : "input");
     control.name = `${f.group}.${f.name}`;
@@ -66,7 +79,8 @@ function renderComposer() {
       control.required = !f.nullable;
       if (f.nullable) control.placeholder = "Automatic";
     }
-    if (config.refinement && (f.group === "problem" || f.name === "ansatz"))
+    if ((config.preparation && f.group === "problem") ||
+        (config.refinement && (f.group === "problem" || f.name === "ansatz")))
       control.disabled = true;
     control.value = fieldValue(f, config, catalogue);
     const help = el("small", f.help);
@@ -78,7 +92,8 @@ function renderComposer() {
     control.addEventListener("change", () => {
       config[f.group][f.name] = inputValue(f, control.value);
       syncRegistry(method, config);
-      refreshDefaults();
+      if (f.name === "molecule") renderComposer();
+      else refreshDefaults();
     });
     controls.set(f.name, control);
     label.append(control, help);
@@ -89,6 +104,7 @@ function renderComposer() {
 function refreshDefaults() {
   for (const field of method.fields) {
     const control = controls.get(field.name);
+    if (!control) continue;
     control.value = fieldValue(field, config, catalogue);
     if (field.name === "stepsize") {
       const automatic = config.settings.stepsize === null;
@@ -98,6 +114,23 @@ function refreshDefaults() {
     }
   }
 }
+$("fields").addEventListener("input", () => { $("preview-result").textContent = ""; });
+$("preview").addEventListener("click", async () => {
+  const request = JSON.stringify(config);
+  $("preview-result").textContent = "Resolving LiH…";
+  try {
+    const p = await api("/api/problem-preview", {
+      method: "POST", headers: {"Content-Type": "application/json", "X-Studio-Token": catalogue.submission_token},
+      body: request,
+    });
+    if (request === JSON.stringify(config)) {
+      const length = Math.hypot(...p.geometry[1].map((x, i) => x - p.geometry[0][i]));
+      $("preview-result").textContent = `Li–H ${length.toPrecision(7)} ${p.unit} · ${p.active_electrons} active electrons · ${p.active_orbitals} spatial orbitals · ${p.num_qubits} qubits`;
+    }
+  } catch (error) {
+    if (request === JSON.stringify(config)) $("preview-result").textContent = error.message;
+  }
+});
 function reuse(row) {
   if (!row.config) return;
   config = restore(row.config);
@@ -141,9 +174,9 @@ async function view(row, refresh = false) {
     if (full.result) {
       content.append(
         metricList(metrics(full)),
-        curve(full.result.energies, curveAxis(full)),
+        full.method === "qpe" ? phaseTable([full]) : curve(full.result.energies, curveAxis(full)),
       );
-      content.append(
+      if (full.method !== "qpe") content.append(
         el(
           "p",
           "A satisfied stopping tolerance does not certify ground-state accuracy. Exact/reference energy is not returned by this runner.",
@@ -177,6 +210,19 @@ async function view(row, refresh = false) {
         $("notice").textContent = "VQE parameters selected for refinement. Matching problem and circuit preparation are checked before submission. Change method to start independently.";
         $("composer").scrollIntoView({behavior: "smooth"});
       }));
+    if (full.config && ["vqe", "varqite"].includes(full.method) &&
+        full.status === "completed" && full.artifact_digest && full.result?.final_state_real &&
+        !Object.keys(full.resolved_config?.noise ?? {}).length) {
+      actions.append(button("Run QPE from this state", () => {
+        method = catalogue.methods.find(m => m.id === "qpe");
+        config = defaults(method, full.config.problem);
+        config.preparation = {artifact: full.artifact.split("/").at(-1), digest: full.artifact_digest};
+        $("method").value = method.id;
+        renderComposer();
+        $("detail").close();
+        $("composer").scrollIntoView({behavior: "smooth"});
+      }));
+    }
     if (full.can_find_excitation) {
       const query = new URLSearchParams({ source: full.id, digest: full.artifact_digest });
       actions.append(button("Find the first excitation", () => {
@@ -374,7 +420,7 @@ function renderHistory(rows) {
     if (row.result) {
       card.append(
         el("div", `${number(row.result.energy)} Ha`, "energy"),
-        curve(row.result.energies, curveAxis(row)),
+        ...(row.method === "qpe" ? [] : [curve(row.result.energies, curveAxis(row))]),
       );
       card.append(
         metricList(

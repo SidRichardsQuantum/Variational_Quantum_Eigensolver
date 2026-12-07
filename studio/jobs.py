@@ -15,7 +15,7 @@ from pathlib import Path
 from common.paths import data_root
 from common.persist import atomic_write_json, read_json, stable_hash_dict
 
-from .adapter import json_bytes, normalize, refinement_kwargs
+from .adapter import json_bytes, normalize, preparation_result, refinement_kwargs
 from .history import artifact_digest, artifacts, timestamp
 from .ownership import DirectoryLock
 
@@ -65,6 +65,16 @@ class Jobs:
         config = normalize(raw)
         if "refinement" in config:
             refinement_kwargs(config)
+        if "preparation" in config:
+            from common.problem import resolve_problem
+            from qpe.core import _saved_preparation
+
+            from .adapter import problem_inputs
+
+            _saved_preparation(
+                resolve_problem(**problem_inputs(config["problem"])),
+                preparation_result(config),
+            )
         with self.lock:
             if self.closed:
                 raise ValueError("Studio is shutting down")
@@ -122,10 +132,10 @@ class Jobs:
                 prefix="worker-", dir=self.directory
             ) as staging:
                 root = Path(staging)
-                family = "qite" if row["method"] == "varqite" else "vqe"
+                family = {"varqite": "qite", "qpe": "qpe"}.get(row["method"], "vqe")
                 cache = root / "results" / family
-                # Copy both families so refinement can verify its VQE source.
-                for folder in ("vqe", "qite"):
+                # Stage native caches and source artifacts for verification in the worker.
+                for folder in ("vqe", "qite", "qpe"):
                     target = root / "results" / folder
                     target.mkdir(parents=True)
                     for source in (self.directory.parent / folder).glob("*.json"):
@@ -193,7 +203,7 @@ class Jobs:
                                 **result,
                                 status=(
                                     "failed"
-                                    if record["result"]
+                                    if record.get("result", record)
                                     .get("termination", {})
                                     .get("reason")
                                     == "numerical_failure"

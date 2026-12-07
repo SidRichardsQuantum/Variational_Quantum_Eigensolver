@@ -7,6 +7,7 @@ import math
 from common.molecules import MOLECULES
 from common.persist import to_serializable
 from qite.core import run_qite
+from qpe.core import run_qpe
 from vqe.adapt import run_adapt_vqe
 from vqe.ansatz import ANSATZES
 from vqe.core import run_vqe
@@ -19,7 +20,13 @@ ADAPT_DEFAULTS = {
 QITE_DEFAULTS = {
     k: p.default for k, p in inspect.signature(run_qite).parameters.items()
 }
-METHODS = {"vqe": "Ground-state VQE", "adapt_vqe": "ADAPT-VQE", "varqite": "VarQITE"}
+QPE_DEFAULTS = {k: p.default for k, p in inspect.signature(run_qpe).parameters.items()}
+METHODS = {
+    "vqe": "Ground-state VQE",
+    "adapt_vqe": "ADAPT-VQE",
+    "varqite": "VarQITE",
+    "qpe": "Quantum phase estimation",
+}
 API_NAMES = {"ansatz": "ansatz_name", "optimizer": "optimizer_name"}
 
 
@@ -29,6 +36,7 @@ def catalogue():
             "vqe": DEFAULTS,
             "adapt_vqe": ADAPT_DEFAULTS,
             "varqite": QITE_DEFAULTS,
+            "qpe": QPE_DEFAULTS,
         }[method]
 
         def field(group, name, label, kind, help_text, **extra):
@@ -73,6 +81,92 @@ def catalogue():
                 values=["jordan_wigner", "parity", "bravyi_kitaev"],
             ),
         ]
+        for name, label, kind, help_text, options in [
+            (
+                "bond_length",
+                "Li–H distance",
+                "number",
+                "Leave empty for the registry distance of 1.6 Å.",
+                {"nullable": True, "exclusive_minimum": 0},
+            ),
+            (
+                "unit",
+                "Distance unit",
+                "enum",
+                "Unit for the Li–H distance.",
+                {"values": ["angstrom", "bohr"]},
+            ),
+            (
+                "active_electrons",
+                "Active electrons",
+                "integer",
+                "Use 2 to reproduce the LiH cross-method benchmark.",
+                {"nullable": True, "minimum": 1, "maximum": 4},
+            ),
+            (
+                "active_orbitals",
+                "Active spatial orbitals",
+                "integer",
+                "The benchmark uses 2 spatial orbitals (4 qubits).",
+                {"nullable": True, "minimum": 1, "maximum": 6},
+            ),
+        ]:
+            fields.append(
+                field(
+                    "problem",
+                    name,
+                    label,
+                    kind,
+                    help_text,
+                    for_molecule="LiH",
+                    **options,
+                )
+            )
+        if method == "qpe":
+            return fields + [
+                field(
+                    "settings",
+                    "n_ancilla",
+                    "Ancilla qubits",
+                    "integer",
+                    "Bits of phase resolution.",
+                    minimum=1,
+                ),
+                field(
+                    "settings",
+                    "t",
+                    "Evolution time",
+                    "number",
+                    "Base evolution time in atomic units.",
+                    exclusive_minimum=0,
+                ),
+                field(
+                    "settings",
+                    "trotter_steps",
+                    "Trotter steps",
+                    "integer",
+                    "Steps for the base evolution.",
+                    minimum=1,
+                ),
+                field(
+                    "settings",
+                    "shots",
+                    "Shots",
+                    "integer",
+                    "Clear for exact ancilla probabilities.",
+                    nullable=True,
+                    minimum=1,
+                ),
+                field(
+                    "settings",
+                    "seed",
+                    "Seed",
+                    "integer",
+                    "Sampling seed.",
+                    minimum=0,
+                    maximum=2**32 - 1,
+                ),
+            ]
         if method in {"vqe", "varqite"}:
             fields += [
                 field(
@@ -256,6 +350,7 @@ def normalize(raw):
         "problem",
         "settings",
         "refinement",
+        "preparation",
     }:
         raise ValueError("Expected an experiment object with method, problem, settings")
     method = raw.get("method", "vqe")
@@ -270,6 +365,10 @@ def normalize(raw):
             raise ValueError(f"Unknown fields or invalid object in {group}")
     for f in fields:
         value = raw.get(f["group"], {}).get(f["name"], f["default"])
+        if f.get("for_molecule") and out["problem"]["molecule"] != f["for_molecule"]:
+            if f["name"] in raw.get("problem", {}):
+                raise ValueError(f"{f['name']} is only available for LiH")
+            continue
         kind = f["type"]
         if kind == "registry":
             expected = f["values_by_molecule"][out["problem"]["molecule"]]
@@ -298,40 +397,69 @@ def normalize(raw):
             ):
                 raise ValueError(f"{f['name']} outside allowed range")
         out[f["group"]][f["name"]] = value
-    if "refinement" in raw:
-        ref = raw["refinement"]
-        if (
-            method != "varqite"
-            or not isinstance(ref, dict)
-            or set(ref) != {"artifact", "digest"}
-            or not all(isinstance(v, str) and v for v in ref.values())
-        ):
-            raise ValueError(
-                "refinement requires a VarQITE run and source artifact/digest"
-            )
-        out["refinement"] = dict(ref)
+    for key, target in (("refinement", "varqite"), ("preparation", "qpe")):
+        if key in raw:
+            ref = raw[key]
+            if (
+                method != target
+                or not isinstance(ref, dict)
+                or set(ref) != {"artifact", "digest"}
+                or not all(isinstance(v, str) and v for v in ref.values())
+            ):
+                raise ValueError(
+                    f"{key} requires a {target} run and source artifact/digest"
+                )
+            out[key] = dict(ref)
     return out
+
+
+def problem_inputs(problem):
+    inputs = dict(problem)
+    length = inputs.pop("bond_length", None)
+    if length is not None:
+        inputs.update(symbols=["Li", "H"], coordinates=[[0, 0, 0], [0, 0, length]])
+    return inputs
+
+
+def preview(experiment):
+    from common.encoding import occupation_bits
+    from common.problem import problem_metadata, resolve_problem
+
+    config = normalize(experiment)
+    problem = resolve_problem(**problem_inputs(config["problem"]))
+    metadata = problem_metadata(problem)
+    if metadata["active_electrons"] is None:
+        metadata["active_electrons"] = int(
+            occupation_bits(problem.reference_state, problem.mapping).sum()
+        )
+        metadata["active_orbitals"] = problem.num_qubits // 2
+    return metadata
 
 
 def to_kwargs(experiment):
     config = normalize(experiment)
     kwargs = {
-        **config["problem"],
+        **problem_inputs(config["problem"]),
         **{API_NAMES.get(k, k): v for k, v in config["settings"].items()},
         "plot": False,
     }
     if "refinement" in config:
         kwargs.update(refinement_kwargs(config))
+    if "preparation" in config:
+        kwargs["preparation"] = preparation_result(config)
     return kwargs
 
 
 def execute(experiment, *, progress_callback=None):
     config = normalize(experiment)
-    runner = {"vqe": run_vqe, "adapt_vqe": run_adapt_vqe, "varqite": run_qite}[
-        config["method"]
-    ]
+    runner = {
+        "vqe": run_vqe,
+        "adapt_vqe": run_adapt_vqe,
+        "varqite": run_qite,
+        "qpe": run_qpe,
+    }[config["method"]]
     kwargs = to_kwargs(config)
-    if progress_callback is not None:
+    if progress_callback is not None and config["method"] != "qpe":
         kwargs["progress_callback"] = progress_callback
     return runner(**kwargs)
 
@@ -362,7 +490,7 @@ def refinement_kwargs(config):
         raise ValueError(
             "Refinement ansatz and parameter ordering must match the source"
         )
-    problem = resolve_problem(**config["problem"])
+    problem = resolve_problem(**problem_inputs(config["problem"]))
     target = problem_metadata(problem)
     if any(json_bytes(c.get(k)) != json_bytes(v) for k, v in target.items()):
         raise ValueError(
@@ -411,3 +539,15 @@ def refinement_kwargs(config):
         "compute_runtime_s": r.get("compute_runtime_s"),
     }
     return {"initial_params": params, "initialization_source": provenance}
+
+
+def preparation_result(config):
+    from .history import artifacts
+
+    ref = config["preparation"]
+    row = artifacts().get(ref["artifact"])
+    if row is None or row["artifact_digest"] != ref["digest"]:
+        raise ValueError("QPE source is missing or changed")
+    if row["status"] != "completed" or row["method"] not in {"vqe", "varqite"}:
+        raise ValueError("QPE requires a completed VQE or VarQITE source")
+    return {**row["result"], "config": row["resolved_config"]}

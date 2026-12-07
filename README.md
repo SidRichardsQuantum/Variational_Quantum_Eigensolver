@@ -103,9 +103,8 @@ Use expert-mode Hamiltonian inputs when you want to benchmark algorithms on non-
 
 ## Install
 
-Supported Python versions are **3.10–3.12**, with `numpy>=1.23,<2.0` and
-`pennylane>=0.42,<0.45`. Python 3.13 support is deferred until the NumPy 2
-compatibility migration is complete.
+Supported Python versions are **3.10–3.13**, with `numpy>=1.23,<3` and
+`pennylane>=0.42,<0.45`. The fast CI matrix exercises both NumPy major versions.
 
 From PyPI:
 
@@ -375,7 +374,7 @@ Recommended starting points:
 ## Documentation
 
 Introduced in v0.3.28, an optional [VQE Experiment Studio](docs/studio.md) provides a browser composer,
-VQE and ADAPT-VQE execution, live energy observations, experiment comparisons,
+VQE, ADAPT-VQE, VarQITE, and prepared-state QPE execution, live energy observations, experiment comparisons,
 artifact-backed history, JSON export, and re-run configuration restoration.
 Run it from a source checkout with `python -m studio`; the Studio is excluded
 from the wheel and source distribution. It calls the existing Python solvers
@@ -451,15 +450,14 @@ Run only the additional slow tests, or inspect test durations, with:
 python -m pytest -q -m slow --durations=15
 ```
 
-CI runs the fast suite on Python 3.10/3.11/3.12 and the additional slow tests on
+CI runs the fast suite on Python 3.10/3.11/3.12/3.13 and the additional slow tests on
 Python 3.12, without repeating the fast suite in the integration job. Scientific
 test jobs use `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1`; use the same environment
 settings locally to avoid thread oversubscription.
 
 Release tags must match the project version and reference a commit reachable
 from `main`. Publishing waits for validation and uploads the validated package
-artifacts. There are no scheduled workflows; the advisory NumPy 2 probe is
-manual-only. See the [release guide](docs/releasing.md) for the terminal sequence
+artifacts. The fast CI matrix includes NumPy 2. See the [release guide](docs/releasing.md) for the terminal sequence
 and complete release checks.
 
 Run a registered benchmark suite and write reproducible artifacts with:

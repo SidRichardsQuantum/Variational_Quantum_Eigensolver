@@ -56,6 +56,8 @@ def signature_hash(
     hamiltonian: Dict[str, Any] | None = None,
     reference_state: list[int] | None = None,
     multiplicity: int = 1,
+    preparation: dict | None = None,
+    unwrap_reference_Ha: float | None = None,
     shots: Optional[int] = None,
     noise: Optional[Dict[str, float]] = None,
     trotter_steps: int = 1,
@@ -99,6 +101,10 @@ def signature_hash(
         "hamiltonian": hamiltonian,
         "reference_state": reference_state,
     }
+    if preparation is not None:
+        cfg["preparation"] = preparation
+    if unwrap_reference_Ha is not None:
+        cfg["unwrap_reference_Ha"] = float(unwrap_reference_Ha).hex()
     return stable_hash_cfg(cfg, ndigits=10, n_hex=12)
 
 
@@ -167,6 +173,13 @@ def save_qpe_result(result: Dict[str, Any]) -> str:
     ensure_dirs()
     ensure_environment_metadata(result)
 
+    path, _ = qpe_artifact_identity(result)
+    atomic_write_json(path, result)
+    return str(path)
+
+
+def qpe_artifact_identity(result):
+    """Return the native cache path and signature for a resolved QPE result."""
     noise = result.get("noise", {}) or {}
     seed = int(result.get("seed", 0))
 
@@ -177,6 +190,8 @@ def save_qpe_result(result: Dict[str, Any]) -> str:
         basis=result["basis"],
         charge=int(result["charge"]),
         multiplicity=int(result.get("multiplicity", 1)),
+        preparation=result.get("preparation"),
+        unwrap_reference_Ha=result.get("unwrap_reference_Ha"),
         n_ancilla=int(result.get("n_ancilla", 0)),
         t=float(result["t"]),
         seed=seed,
@@ -204,8 +219,7 @@ def save_qpe_result(result: Dict[str, Any]) -> str:
         unit=result.get("unit", "angstrom"),
     )
 
-    atomic_write_json(path, result)
-    return str(path)
+    return path, key
 
 
 def load_qpe_result(
@@ -228,6 +242,8 @@ def load_qpe_result(
     hamiltonian: Dict[str, Any] | None = None,
     reference_state: list[int] | None = None,
     multiplicity: int = 1,
+    preparation: dict | None = None,
+    unwrap_reference_Ha: float | None = None,
 ) -> Optional[Dict[str, Any]]:
     """
     Load a cached QPE result matching the provided normalized configuration.
@@ -255,6 +271,8 @@ def load_qpe_result(
         hamiltonian=hamiltonian,
         reference_state=reference_state,
         multiplicity=multiplicity,
+        preparation=preparation,
+        unwrap_reference_Ha=unwrap_reference_Ha,
     )
 
     path = cache_path(

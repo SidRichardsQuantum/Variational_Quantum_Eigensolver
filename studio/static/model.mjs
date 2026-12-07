@@ -6,6 +6,10 @@ export function defaults(method, problem = {}) {
     if (f.group === "problem" && f.type === "enum" && f.values?.includes(problem[f.name]))
       config.problem[f.name] = problem[f.name];
   }
+  for (const f of method.fields) {
+    if (f.for_molecule && config.problem.molecule === f.for_molecule && problem[f.name] != null)
+      config.problem[f.name] = problem[f.name];
+  }
   return syncRegistry(method, config);
 }
 export function fieldValue(field, config, catalogue) {
@@ -16,6 +20,8 @@ export function fieldValue(field, config, catalogue) {
 }
 export function syncRegistry(method, config) {
   for (const f of method.fields) {
+    if (f.for_molecule && config.problem.molecule !== f.for_molecule) delete config.problem[f.name];
+    else if (f.for_molecule && config.problem[f.name] === undefined) config.problem[f.name] = f.default;
     if (f.type === "registry")
       config[f.group][f.name] = f.values_by_molecule[config.problem.molecule];
   }
@@ -59,7 +65,7 @@ export function metrics(row) {
   const result = row.result ?? {};
   const runtime = row.invocation ?? result;
   const values = [
-    ["Final energy (Ha)", result.energy],
+    [row.method === "qpe" ? "Most probable energy (Ha)" : "Final energy (Ha)", result.energy],
     ["Qubits", result.num_qubits],
     ["Active electrons", result.active_electrons],
     ["Compute runtime (s)", runtime.compute_runtime_s],
@@ -73,6 +79,10 @@ export function metrics(row) {
     ["Initialization", result.initialization?.source],
     ["Source artifact", result.initialization?.provenance?.artifact],
   ];
+  if (row.method === "qpe") values.push(
+    ["Preparation", result.preparation?.method ?? "Hartree–Fock"],
+    ["Most probable bitstring", result.best_bitstring],
+  );
   const source = result.initialization?.provenance;
   if (source?.artifact) {
     if (Number.isFinite(source.energy) && Number.isFinite(result.energy))
@@ -115,7 +125,7 @@ export function metrics(row) {
 }
 
 export function methodLabel(row) {
-  return {vqe: "VQE", adapt_vqe: "ADAPT-VQE", varqite: "VarQITE"}[row.method] ?? row.method;
+  return {vqe: "VQE", adapt_vqe: "ADAPT-VQE", varqite: "VarQITE", qpe: "QPE"}[row.method] ?? row.method;
 }
 export function curveAxis(row) {
   return row.method === "adapt_vqe"

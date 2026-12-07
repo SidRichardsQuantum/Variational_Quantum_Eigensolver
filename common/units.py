@@ -8,9 +8,11 @@ Shared unit helpers for coordinate inputs and geometry display.
 from __future__ import annotations
 
 import numpy as np
+from scipy.constants import angstrom, physical_constants
 
 SUPPORTED_COORDINATE_UNITS = ("angstrom", "bohr")
-ANGSTROM_PER_BOHR = 0.529177210903
+# Match the conversion PennyLane uses before computing molecular orbitals.
+ANGSTROM_PER_BOHR = physical_constants["Bohr radius"][0] / angstrom
 
 
 def normalize_coordinate_unit(unit: str) -> str:

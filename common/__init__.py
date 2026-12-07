@@ -26,6 +26,9 @@ _EXPORTS: LazyExports = {
     # Molecules
     "MOLECULES": ("common.molecules", "MOLECULES"),
     "get_molecule_config": ("common.molecules", "get_molecule_config"),
+    "reference_spectrum": ("common.sectors", "reference_spectrum"),
+    "state_diagnostics": ("common.sectors", "state_diagnostics"),
+    "energy_variance": ("common.sectors", "energy_variance"),
     # Geometry
     "generate_geometry": ("common.geometry", "generate_geometry"),
     # Hamiltonian

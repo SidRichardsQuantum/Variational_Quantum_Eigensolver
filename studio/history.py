@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from common.paths import data_root, results_dir
 from common.persist import read_json
 from qite import io_utils as qite_io
+from qpe.io_utils import qpe_artifact_identity
 from vqe import io_utils as vqe_io
 
 from .adapter import json_bytes
@@ -16,45 +17,84 @@ def timestamp():
 
 def artifacts():
     records = {}
-    for path in list(results_dir("vqe").glob("*.json")) + list(
-        results_dir("qite").glob("*.json")
-    ):
+    paths = (
+        path
+        for family in ("vqe", "qite", "qpe")
+        for path in results_dir(family).glob("*.json")
+    )
+    for path in paths:
         try:
             if path.is_symlink():
                 continue
             record = read_json(path)
             json_bytes(record)  # Exclude malformed/non-finite scientific artifacts.
-            cfg, result = record["config"], record["result"]
-            # VQE-family methods share a directory. Accept only the standard VQE
-            # filename and result shape, with the current scientific signature.
-            method = (
-                "varqite"
-                if path.parent.name == "qite"
-                else ("adapt_vqe" if "adapt_pool" in cfg else "vqe")
-            )
-            io = qite_io if method == "varqite" else vqe_io
-            signature = io.run_signature(cfg)
-            prefix = io.make_filename_prefix(
-                cfg,
-                noisy=bool(cfg.get("noise")),
-                seed=cfg["seed"],
-                hash_str=signature,
-                algo="varqite" if method == "varqite" else "vqe",
-            )
-            if method == "adapt_vqe":
-                prefix += "_adapt"
-            required = {"energy", "energies", "final_params"}
-            required |= (
-                {"inner_energies", "selected_operators", "max_gradients"}
-                if method == "adapt_vqe"
-                else (
-                    {"varqite", "final_params_shape"}
-                    if method == "varqite"
-                    else {"params_history"}
+            if path.parent.name == "qpe":
+                result = record
+                if not {"energy", "probs", "best_bitstring"} <= result.keys():
+                    continue
+                expected, signature = qpe_artifact_identity(result)
+                if path != expected:
+                    continue
+                method = "qpe"
+                cfg = {
+                    k: result[k]
+                    for k in (
+                        "molecule",
+                        "symbols",
+                        "geometry",
+                        "basis",
+                        "charge",
+                        "multiplicity",
+                        "unit",
+                        "mapping",
+                        "active_electrons",
+                        "active_orbitals",
+                        "hamiltonian",
+                        "num_qubits",
+                        "n_ancilla",
+                        "t",
+                        "trotter_steps",
+                        "shots",
+                        "seed",
+                        "noise",
+                        "hf_state",
+                        "preparation",
+                        "unwrap_reference_Ha",
+                    )
+                    if k in result
+                }
+            else:
+                cfg, result = record["config"], record["result"]
+                # VQE-family methods share a directory. Accept only the standard VQE
+                # filename and result shape, with the current scientific signature.
+                method = (
+                    "varqite"
+                    if path.parent.name == "qite"
+                    else ("adapt_vqe" if "adapt_pool" in cfg else "vqe")
                 )
-            )
-            if path.stem != prefix or not required <= result.keys():
-                continue
+                io = qite_io if method == "varqite" else vqe_io
+                signature = io.run_signature(cfg)
+                prefix = io.make_filename_prefix(
+                    cfg,
+                    noisy=bool(cfg.get("noise")),
+                    seed=cfg["seed"],
+                    hash_str=signature,
+                    algo="varqite" if method == "varqite" else "vqe",
+                )
+                if method == "adapt_vqe":
+                    prefix += "_adapt"
+                required = {"energy", "energies", "final_params"}
+                required |= (
+                    {"inner_energies", "selected_operators", "max_gradients"}
+                    if method == "adapt_vqe"
+                    else (
+                        {"varqite", "final_params_shape"}
+                        if method == "varqite"
+                        else {"params_history"}
+                    )
+                )
+                if path.stem != prefix or not required <= result.keys():
+                    continue
             records[path.name] = {
                 "id": path.stem,
                 "status": (
@@ -90,6 +130,12 @@ def artifact_digest(record):
 def find_artifact(experiment, result):
     """Associate the returned result with its existing artifact without re-resolving chemistry."""
     from vqe.optimizer import get_optimizer_stepsize
+
+    if experiment["method"] == "qpe":
+        path, _ = qpe_artifact_identity(result)
+        if path.name not in artifacts():
+            raise ValueError("QPE artifact is missing or invalid")
+        return path.name
 
     p, s = experiment["problem"], experiment["settings"]
     matches = []

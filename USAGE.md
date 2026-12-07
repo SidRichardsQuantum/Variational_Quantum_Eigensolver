@@ -181,9 +181,8 @@ rows = summarize_registry_coverage()
 
 ## Installation
 
-Supported Python versions are **3.10–3.12**, with `numpy>=1.23,<2.0` and
-`pennylane>=0.42,<0.45`. Python 3.13 support is deferred until the NumPy 2
-compatibility migration is complete.
+Supported Python versions are **3.10–3.13**, with `numpy>=1.23,<3` and
+`pennylane>=0.42,<0.45`. The fast CI matrix exercises both NumPy major versions.
 
 ### PyPI
 
@@ -209,7 +208,7 @@ python -c "import vqe, qpe, qite, common; print('All stacks OK')"
 
 ## Experiment Studio and Progress Observers
 
-Experiment Studio provides a browser interface for VQE, ADAPT-VQE, and VarQITE.
+Experiment Studio provides a browser interface for VQE, ADAPT-VQE, VarQITE, and QPE.
 From a source checkout with the package installed, run `python -m studio` and
 open `http://127.0.0.1:8000`. Studio is excluded from the wheel and source
 distribution. See the [Studio guide](docs/studio.md) for Codespaces setup,
@@ -227,6 +226,11 @@ To continue from a completed noiseless Studio VQE run, open it and choose
 **Refine with VarQITE**. Studio reuses the source parameters, problem, and ansatz.
 When the refinement finishes, choose **Compare with source** to see the energy
 change and, when recorded, the combined compute time.
+
+For phase estimation, open a completed noiseless Studio VQE or VarQITE run
+and choose **Run QPE from this state**. Clear **Shots** for exact ancilla
+probabilities. Choose **Use Hartree–Fock start** and submit again to compare
+the two preparations with the same QPE settings.
 
 Python callers can observe energy samples during a run:
 
@@ -944,3 +948,43 @@ Sid Richards
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Exact sector references and saved preparations for QPE
+
+`reference_spectrum(problem)` returns the full small-register spectrum in Ha,
+the labeled scope and its eigenvectors as columns in encoded wire order.
+Pass both `electrons` and `twice_ms` to diagonalize an invariant sector.
+`energy_variance(problem, state)` accepts a normalized statevector or a
+positive unit-trace density matrix and returns Ha². Both routines use dense
+matrices and are intended for small simulations.
+
+```python
+from common import resolve_problem, reference_spectrum, energy_variance, state_diagnostics
+from vqe import run_vqe
+from qpe import run_qpe
+import numpy as np
+
+problem = resolve_problem(molecule="H2")
+sector = reference_spectrum(problem, electrons=2, twice_ms=0)
+prepared = run_vqe(molecule="H2", steps=10, seed=0, plot=False)
+psi = np.array(prepared["final_state_real"]) + 1j * np.array(prepared["final_state_imag"])
+variance_Ha2 = energy_variance(problem, psi)
+diagnostics = state_diagnostics(
+    psi, problem.num_qubits, mapping=problem.mapping, electrons=2, twice_ms=0
+)
+result = run_qpe(molecule="H2", preparation=prepared, shots=None, plot=False)
+```
+
+`state_diagnostics` returns `particle_number`, `spin_projection`, `spin_squared`
+(in units with ℏ = 1), and `sector_weight` (a probability). The expectations
+cover the entire state. Only the sector weight depends on the selected electron
+number and spin projection. Supply a normalized statevector or density matrix
+in encoded wire order with alternating alpha and beta orbitals before encoding.
+
+Pass a noiseless VQE or VarQITE result, including the `result` object of a saved
+JSON record. QPE validates the Hamiltonian fingerprint, mapping, register size
+and state normalization before loading the state on system wires in ascending
+order. The cache distinguishes the source configuration, parameters and state.
+Loading the simulator statevector is ideal. Configured QPE noise acts during
+evolution. The Hartree–Fock energy anchors phase unwrapping by default. Supply
+`unwrap_reference_Ha` to choose a different energy branch independently.

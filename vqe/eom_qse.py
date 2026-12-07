@@ -595,8 +595,8 @@ def run_eom_qse(
         Opsi.append(Omat @ psi)
 
     m = len(Opsi)
-    S = np.zeros((m, m), dtype=complex)
-    A = np.zeros((m, m), dtype=complex)
+    S: np.ndarray = np.zeros((m, m), dtype=complex)
+    A: np.ndarray = np.zeros((m, m), dtype=complex)
 
     # Helpful intermediates:
     #   v_j      = O_j |psi>

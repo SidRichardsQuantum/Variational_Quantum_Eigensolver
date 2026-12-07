@@ -1,4 +1,4 @@
-import { el } from "./ui.mjs";
+import { el, metricList } from "./ui.mjs";
 
 // Exact two-electron, Ms=0 spectrum printed in notebook cell 1 (Ha).
 const recordedLevels = [-1.137270, -0.532479, -0.169901, 0.479836];
@@ -112,9 +112,19 @@ async function loadLive(source, digest) {
   const data = await response.json();
   if (!response.ok) throw new Error(data.error);
   const { levels, runs } = data;
-  const summary = el("p", `VQE preparation · ${data.steps ?? "unknown"} updates · seed ${data.seed} · ${data.mapping}. ` +
-    `Energy ${data.source_energy.toFixed(8)} Ha. Absolute error from sector E0: ${data.ground_error_mHa.toPrecision(4)} mHa.`);
-  sourceLink.before(summary);
+  const summary = el("p", `Saved VQE preparation · ${data.steps ?? "unknown"} updates · seed ${data.seed} · ${data.mapping}.`);
+  const details = metricList([
+    ["Reference sector", `N = ${data.sector.electrons}, Mₛ = ${data.sector.twice_ms / 2}`],
+    ["Sector ground energy (E0)", `${levels[0].toFixed(8)} Ha`],
+    ["Prepared-state energy", `${data.source_energy.toFixed(8)} Ha`],
+    ["Absolute error from sector E0", `${data.ground_error_mHa.toPrecision(4)} mHa`],
+    ["Particle number ⟨N⟩", data.source_diagnostics.particle_number.toFixed(6)],
+    ["Spin projection ⟨Sz⟩", data.source_diagnostics.spin_projection.toFixed(6)],
+    ["Total spin ⟨S²⟩", data.source_diagnostics.spin_squared.toFixed(6)],
+    ["Prepared-state weight in sector", percent(data.source_sector_weight)],
+  ]);
+  details.id = "source-diagnostics";
+  sourceLink.before(summary, details);
   $("recorded-controls").hidden = true;
   $("live-controls").hidden = false;
   const names = { original: "Original", alpha: "X₀X₂", beta: "X₁X₃", both: "Both" };

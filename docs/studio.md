@@ -1,7 +1,7 @@
 # VQE Experiment Studio
 
 An optional, local web interface for composing, running, inspecting, and reusing
-ground-state VQE, ADAPT-VQE, and VarQITE experiments. The scientific Python package remains the
+ground-state VQE, ADAPT-VQE, VarQITE, and QPE experiments. The scientific Python package remains the
 only computational implementation. No generative AI, image generation, frontend
 framework, Node runtime, or web dependency is added to `pip install vqe-pennylane`.
 The studio runs from a source checkout; it is not installed in the Python wheel.
@@ -15,7 +15,10 @@ without submitting a solver job.
 ### Find the first excitation from a saved run
 
 In experiment history, open **View** on a completed, noiseless four-qubit H₂
-VQE run and select **Find the first excitation**. Toggle **X₀X₂ (α spin)** and
+VQE run and select **Find the first excitation**. The preparation summary shows
+the reference sector, its exact ground energy in Ha, the saved state’s energy in Ha,
+its absolute error in mHa, particle number, spin projection, total spin squared,
+and the percentage of the state in that sector. Toggle **X₀X₂ (α spin)** and
 **X₁X₃ (β spin)** independently. The table compares all four pools on the same
 saved statevector. The chart highlights the selected pool and shows its overlaps. The analysis uses the source artifact’s Pauli Hamiltonian
 (coefficients stored to ten decimal places) for QSE and exact diagonalization.
@@ -53,7 +56,7 @@ single-exchange E1 overlap was lower than the one-step preparation’s.
 
 ## Run in a fresh Codespace
 
-From the repository root, use **Python 3.12** (the package supports 3.10–3.12).
+From the repository root, use **Python 3.12** (the package supports 3.10–3.13).
 The current default Codespaces `python` may be newer. These commands use the
 system Python 3.12 and bootstrap with the existing Codespaces pip, so they also
 work when the system `python3.12-venv` / `ensurepip` package is absent:
@@ -76,7 +79,7 @@ Host validation, a per-server submission token, a strict JSON body limit, and
 same-origin static assets protect the local submission endpoint. These are not
 user authentication or a multi-user job service.
 
-Choose Ground-state VQE, ADAPT-VQE, or VarQITE in the method selector. Start with H2 / UCCSD / Adam for VQE. VQE automatically displays the selected optimizer's calibrated step size.
+Choose Ground-state VQE, ADAPT-VQE, VarQITE, or Quantum phase estimation in the method selector. Start with H2 / UCCSD / Adam for VQE. VQE automatically displays the selected optimizer's calibrated step size.
 Changing optimizer updates that value while it is automatic; editing it creates
 a custom override, and clearing it restores automatic selection. Method changes
 load the new solver's defaults while retaining molecule and mapping. Molecule
@@ -87,6 +90,11 @@ multiplicity, and active-space defaults; basis is therefore read-only. Other
 bases require explicit geometry in the Python API. Some molecule/ansatz
 combinations may fail, and larger systems may take substantial time; the actual
 solver exception appears on the run card.
+
+For the LiH cross-method benchmark, enter a Li–H distance of 1.6 angstrom,
+two active electrons and two active spatial orbitals. **Preview LiH problem**
+resolves the geometry and four-qubit register before submission. You can also
+enter the distance in bohr. Empty numeric inputs use the registry defaults.
 
 **Re-run** restores the configuration for editing. Press **Run experiment** to
 submit it. Matching experiments reuse the core cache. There is no force-recompute
@@ -136,6 +144,22 @@ A lower energy is not an exact-reference error or proof that the extra work was
 worthwhile. See the reproducible [H2 refinement case study](../more_docs/qite/varqite.md#refinement-case-study)
 for a comparison with independent initialization.
 
+## Compare QPE preparations
+
+Open **View** on a completed noiseless Studio VQE or VarQITE run and choose
+**Run QPE from this state**. Studio keeps the molecular inputs fixed and checks
+the source digest, mapping, Hamiltonian, and statevector before queueing and
+again during execution. Choose the ancilla count, evolution time, Trotter steps,
+shots, and seed. Clear **Shots** for exact simulator probabilities.
+
+Submit the experiment, then choose **Use Hartree–Fock start** in the composer
+and submit again with the same settings. Select both completed runs and choose
+**Compare selected** to see their probabilities for each ancilla bitstring.
+The reported energy is decoded from the most probable outcome using the
+Hartree–Fock energy to select the phase branch. **Re-run** restores the original
+preparation. **Export JSON** includes the distribution, source artifact and
+digest for a prepared run, and the solver’s state and configuration hashes.
+
 ## Scientific outputs
 
 Cards and detail views display real energy, energy history, completed iteration
@@ -151,7 +175,7 @@ budget, pool exhaustion, or pool-gradient tolerance separately; non-finite ADAPT
 calculations raise an error.
 Studio does **not** infer a convergence verdict from completion or energy change.
 
-None of these runners returns exact/reference energies or reference errors, so none are invented. The browser plots the returned
+For the iterative solvers, the browser plots the returned
 `energies` array, including the initial state at iteration zero. `plot=False`
 suppresses interactive Matplotlib output. Existing PNG names do not contain the
 full deterministic run signature, so the studio does not associate potentially
@@ -188,7 +212,7 @@ hits report reuse rather than replaying optimization.
 ## Architecture and API
 
 ```text
-Python registries + run_vqe signature
+Python registries + solver signatures
                  ↓
          /api/catalogue → browser composer
                                ↓
@@ -196,15 +220,15 @@ Python registries + run_vqe signature
                                ↓
           strict adapter → isolated Python worker → selected Python runner
                                ↓                     ↓
-                  submission manifest      existing VQE JSON/cache
+                  submission manifest      native solver JSON/cache
                                ↓                     ↓
                   GET /api/runs ← artifact-backed history
                                ↓
                     cards → detail → restore composer
 ```
 
-- `studio/adapter.py`: catalogue and validation; dispatch to `run_vqe()` or `run_adapt_vqe()`.
-  Defaults come from its signature, options from the ansatz/optimizer/molecule
+- `studio/adapter.py`: catalogue, validation, and dispatch to the selected Python solver.
+  Defaults come from the solver signatures, options from the ansatz/optimizer/molecule
   registries, and mapping choices follow `common.encoding`. Unknown fields,
   unsupported methods, wrong types, invalid seeds and non-finite numbers fail
   before submission. The UI schema uses `ansatz`/`optimizer`, mapped centrally to
@@ -214,15 +238,15 @@ Python registries + run_vqe signature
   at a time, preserving deterministic seeds and serial execution. At most eight
   runs may be running/queued. UI changes cannot mutate a submitted run.
 - `studio/worker.py`: invokes the existing runner in a private working/data
-  directory with copies of existing VQE cache JSON files. Progress streams back
+  directory with copies of existing VQE, QITE, and QPE cache files. Progress streams back
   to the server. Only successful, validated scientific artifacts are atomically
   published under the same lock as the completed lifecycle transition. Cancelling
   first prevents publication; completing first leaves the result intact. Existing
   cache files are never writable by the worker. Temporary files and chemistry
   scratch output are removed after cleanup. Copying the cache and starting Python
   add overhead, especially for large histories; history indexing remains planned.
-- `studio/history.py`: reads authoritative `results/vqe/*.json`. It checks the
-  VQE/ADAPT filenames and current package signature to exclude other methods
+- `studio/history.py`: reads authoritative VQE, VarQITE, and QPE results. It checks the
+  solver filenames and current package signatures to exclude other methods
   sharing that directory and obsolete cache schemas. It links returned results
   back to the existing artifact without duplicating problem resolution or
   constructing another scientific cache key. A content digest detects an artifact
@@ -243,7 +267,7 @@ Endpoints:
 | `GET /api/runs` | Status/history with compact results |
 | `GET /api/runs/{id}` | Full run detail and JSON export source |
 
-Both POST endpoints require the current `X-Studio-Token` and an allowed Host.
+All POST endpoints require the current `X-Studio-Token` and an allowed Host.
 Cancellation accepts no configuration and does not change scientific cache identity.
 
 Experiment schema version 1 (VQE):
@@ -262,6 +286,10 @@ ADAPT uses `"method": "adapt_vqe"` and settings `pool`, `max_ops`, `grad_tol`,
 metadata rather than an argument to the ADAPT API. Zero `max_ops` evaluates the
 Hartree–Fock reference. `inner_stepsize` must be positive and cannot be automatic.
 
+QPE accepts `n_ancilla`, `t`, `trotter_steps`, `shots`, and `seed` in
+`settings`. A top-level `preparation` object with `artifact` and `digest`
+selects a saved state. Omitting it selects Hartree–Fock.
+
 Omitted fields use Python-derived defaults. `basis` must equal the selected
 registry molecule's basis. Zero steps is allowed for an initial-energy run.
 Step size must be positive or null; seed is an integer in NumPy's seed range.
@@ -271,8 +299,8 @@ Step size must be positive or null; seed is an integer in NumPy's seed range.
 The normal `VQE_PENNYLANE_DATA_DIR` / user-data-root rules apply. The commands
 above choose repository-local output (ignored by Git):
 
-- `results/vqe/*.json`: authoritative scientific configuration and results;
-  unchanged package cache semantics and schema-versioned deterministic hashes.
+- Scientific artifacts live under `results/vqe/`, `results/qite/`, and
+  `results/qpe/`, using each solver’s native cache format.
 - `results/studio/<submission-id>.json`: small operational manifests containing
   the submitted configuration, timestamps/status/errors, artifact reference and
   digest, and invocation runtime/cache-hit metadata. No scientific results are
@@ -315,15 +343,14 @@ such as VarQRTE as energy minimizers.
 Introduced in v0.3.28, the Studio is available only from a source checkout;
 `pip install vqe-pennylane` installs the scientific package without the Studio.
 Queued/running cancellation, isolated worker processes, solver termination
-reporting, VarQITE, and compatible VQE → VarQITE refinement are included.
-Sector-aware references, state diagnostics, explicit geometry controls, and further
-algorithm adapters remain planned. The [engineering roadmap](../ROADMAP.md)
+reporting, VQE → VarQITE refinement, prepared-state QPE, LiH geometry controls,
+and sector-aware H₂ state diagnostics are included. The [engineering roadmap](../ROADMAP.md)
 tracks completion criteria and the remaining work.
 Python/NumPy compatibility is tracked as a separate package milestone.
 
 ## Python progress observers
 
-All three runners accept `progress_callback=observer`. The synchronous observer receives
+VQE, ADAPT-VQE, and VarQITE accept `progress_callback=observer`. The synchronous observer receives
 fresh dictionaries containing a `phase` and computed `energy`. VQE and VarQITE update
 events include `iteration` and `total_iterations`; ADAPT inner events also identify
 `outer_iteration` and `selected_operators`. ADAPT additionally emits

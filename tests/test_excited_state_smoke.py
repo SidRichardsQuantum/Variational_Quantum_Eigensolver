@@ -594,6 +594,11 @@ def test_qse_compares_saved_h2_preparation_in_its_mapping(mapping):
     assert expanded["weights"][1] == pytest.approx(1, abs=1e-9)
     assert expanded["energies"][1] == pytest.approx(analysis["levels"][1])
 
+    # Mix the encoded HF determinant with the vacuum, outside the N=2 sector.
+    leaked = np.sqrt(0.75) * state + 0.5j * np.eye(16)[0]
+    analysis = compare_h2_excitation(problem.hamiltonian, leaked, mapping=mapping)
+    assert analysis["source_sector_weight"] == pytest.approx(0.75, abs=1e-9, rel=0)
+
 
 def test_single_exchanges_flip_distinct_occupation_pairs():
     from vqe.qse import compare_h2_excitation

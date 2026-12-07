@@ -15,6 +15,8 @@ It does **not**:
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
 from collections import Counter
 from typing import Any, Dict, Optional
@@ -26,8 +28,9 @@ from common.persist import (
     cached_compute_runtime,
     canonical_hamiltonian,
     canonical_noise,
+    to_serializable,
 )
-from common.problem import resolve_problem
+from common.problem import problem_metadata, resolve_problem
 from qpe.noise import apply_noise_all
 
 
@@ -137,7 +140,9 @@ def controlled_powered_evolution(
             )
 
 
-def _make_qpe_circuit(H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots_i):
+def _make_qpe_circuit(
+    H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots_i, state=None
+):
     """Build the solver QNode from a Hamiltonian in canonical evolution order."""
     num_qubits = len(hf_bits)
 
@@ -154,7 +159,10 @@ def _make_qpe_circuit(H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots
 
     @qml.qnode(dev)
     def circuit():
-        qml.BasisState(np.array(hf_bits, dtype=int), wires=system_wires)
+        if state is None:
+            qml.BasisState(np.array(hf_bits, dtype=int), wires=system_wires)
+        else:
+            qml.StatePrep(state, wires=system_wires)
 
         for a in ancilla_wires:
             qml.Hadamard(wires=a)
@@ -254,6 +262,43 @@ def phase_to_energy_unwrapped(
 # ---------------------------------------------------------------------
 # QPE main runner (cached)
 # ---------------------------------------------------------------------
+def _saved_preparation(problem, result):
+    """Read a pure VQE/VarQITE result in the resolved Hamiltonian's wire order."""
+    if not isinstance(result, dict) or not isinstance(result.get("config"), dict):
+        raise ValueError("Expected a VQE or VarQITE result with its resolved config")
+    cfg = result["config"]
+    if (
+        cfg.get("noise")
+        or result.get("termination", {}).get("reason") == "numerical_failure"
+    ):
+        raise ValueError("Expected a successful noiseless preparation")
+    target = problem_metadata(problem)
+    for key in ("mapping", "num_qubits", "hamiltonian"):
+        if cfg.get(key) != target[key]:
+            raise ValueError(f"Preparation {key} differs from the QPE problem")
+    real, imag = (
+        np.asarray(result.get(key), dtype=float)
+        for key in ("final_state_real", "final_state_imag")
+    )
+    if real.shape != (2**problem.num_qubits,) or imag.shape != real.shape:
+        raise ValueError(
+            "Preparation must contain a complete statevector in wire order 0..n-1"
+        )
+    state = real + 1j * imag
+    if not np.isclose(np.linalg.norm(state), 1, atol=1e-8, rtol=0):
+        raise ValueError("Preparation statevector must be finite and normalized")
+    return state, {
+        "method": "varqite" if "varqite" in result else "vqe",
+        "config_sha256": hashlib.sha256(
+            json.dumps(to_serializable(cfg), sort_keys=True, allow_nan=False).encode()
+        ).hexdigest(),
+        "state_sha256": hashlib.sha256(state.astype("<c16").tobytes()).hexdigest(),
+        "final_params": result.get("final_params"),
+        "steps": result.get("steps"),
+        "compute_runtime_s": result.get("compute_runtime_s"),
+    }
+
+
 def run_qpe(
     molecule: str = "H2",
     seed: int = 0,
@@ -281,6 +326,8 @@ def run_qpe(
     hf_state: np.ndarray | None = None,
     system_qubits: int | None = None,
     multiplicity: int = 1,
+    preparation: dict | None = None,
+    unwrap_reference_Ha: float | None = None,
 ) -> Dict[str, Any]:
     """
     Run a (noisy or noiseless) Quantum Phase Estimation simulation with caching.
@@ -289,6 +336,10 @@ def run_qpe(
     - registry mode via `molecule=...`
     - explicit geometry mode via `symbols=..., coordinates=..., charge=..., basis=...`
     - optional expert override via precomputed `hamiltonian` and `hf_state`
+    - optional `preparation` from a saved noiseless VQE/VarQITE result, in the
+      same encoded system-wire order. State loading is ideal for simulation.
+    - `unwrap_reference_Ha` selects a decoding branch independently of the
+      prepared state. The default reference is the Hartree–Fock energy.
     """
     start_time = time.perf_counter()
     if not np.isfinite(t) or t <= 0:
@@ -320,6 +371,13 @@ def run_qpe(
         require_reference_state=hamiltonian is not None,
         reference_name="hf_state",
     )
+    state, provenance = (
+        (None, None)
+        if preparation is None
+        else _saved_preparation(problem, preparation)
+    )
+    if unwrap_reference_Ha is not None and not np.isfinite(unwrap_reference_Ha):
+        raise ValueError("unwrap_reference_Ha must be finite")
     H = _canonical_evolution_hamiltonian(problem.hamiltonian)
     hf_bits = np.array(problem.reference_state, dtype=int)
     molecule_label = problem.molecule_label
@@ -375,6 +433,8 @@ def run_qpe(
             active_orbitals=resolved_active_orbitals,
             hamiltonian=hamiltonian_fingerprint,
             reference_state=reference_bits if hamiltonian_mode else None,
+            preparation=provenance,
+            unwrap_reference_Ha=unwrap_reference_Ha,
         )
         res: Dict[str, Any] | None = None
         if cached is not None:
@@ -393,7 +453,7 @@ def run_qpe(
     # Compute
     # -------------------------
     circuit = _make_qpe_circuit(
-        H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots_i
+        H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots_i, state=state
     )
 
     if shots_i is None:
@@ -417,7 +477,11 @@ def run_qpe(
     rows = []
     for b, weight in probs.items():
         ph_m = bitstring_to_phase(b, msb_first=True)
-        e_m = phase_to_energy_unwrapped(ph_m, float(t), ref_energy=E_hf)
+        e_m = phase_to_energy_unwrapped(
+            ph_m,
+            float(t),
+            ref_energy=E_hf if unwrap_reference_Ha is None else unwrap_reference_Ha,
+        )
         rows.append((b, float(weight), ph_m, e_m))
 
     if not rows:
@@ -444,6 +508,8 @@ def run_qpe(
         "phase": float(best_phase),
         "energy": float(best_energy),
         "hf_energy": float(E_hf),
+        "unwrap_reference_Ha": unwrap_reference_Ha,
+        "preparation": provenance,
         "n_ancilla": int(n_ancilla),
         "trotter_steps": int(trotter_steps),
         "t": float(t),

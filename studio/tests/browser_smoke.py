@@ -108,6 +108,18 @@ def main():
                     "Completed iterations"
                 )
                 page.get_by_role("button", name="Find the first excitation").click()
+                diagnostics = page.locator("#source-diagnostics")
+                expect(diagnostics.locator("dd")).to_have_count(8)
+                expect(diagnostics.locator("dd").nth(0)).to_have_text("N = 2, Mₛ = 0")
+                values = diagnostics.locator("dd").all_text_contents()
+                reference, prepared, error = [
+                    float(value.split()[0]) for value in values[1:4]
+                ]
+                assert abs(reference - (-1.137270)) < 5e-7
+                assert values[3].endswith(" mHa")
+                assert abs(error - 1000 * abs(prepared - reference)) < 0.005
+                assert [float(x) for x in values[4:7]] == [2, 0, 0]
+                assert values[7] == "100.0%"
                 expect(page.locator("#assignment")).to_contain_text(
                     "0.0% overlap with E1"
                 )
@@ -320,10 +332,104 @@ def main():
                     "document.documentElement.scrollWidth <= window.innerWidth"
                 )
                 page.screenshot(path="/tmp/vqe-studio-mobile.png", full_page=True)
+                page.locator('[name="problem.molecule"]').select_option("LiH")
+                for name, value in (
+                    ("bond_length", "1.6"),
+                    ("active_electrons", "2"),
+                    ("active_orbitals", "2"),
+                ):
+                    page.locator(f'[name="problem.{name}"]').fill(value)
+                page.get_by_role("button", name="Preview LiH problem").click()
+                expect(page.locator("#preview-result")).to_contain_text(
+                    "1.600000 angstrom · 2 active electrons · 2 spatial orbitals · 4 qubits",
+                    timeout=120000,
+                )
+                page.locator('[name="settings.steps"]').fill("1")
+                page.locator("#run").click()
+                expect(page.locator(".card .completed")).to_have_count(
+                    9, timeout=120000
+                )
+                page.reload()
+                page.locator(".card").first.get_by_role(
+                    "button", name="View", exact=True
+                ).click()
+                page.locator("#detail-content").get_by_role(
+                    "button", name="Re-run", exact=True
+                ).click()
+                expect(page.locator('[name="problem.bond_length"]')).to_have_value(
+                    "1.6"
+                )
+                expect(page.locator('[name="problem.unit"]')).to_have_value("angstrom")
+                expect(page.locator('[name="problem.active_electrons"]')).to_have_value(
+                    "2"
+                )
+                expect(page.locator('[name="problem.active_orbitals"]')).to_have_value(
+                    "2"
+                )
+                first = page.locator(".card").first
+                first.get_by_role("button", name="View", exact=True).click()
+                page.get_by_role("button", name="Run QPE from this state").click()
+                expect(page.locator('[name="problem.mapping"]')).to_be_disabled()
+                page.locator('[name="settings.n_ancilla"]').fill("2")
+                page.locator('[name="settings.shots"]').fill("")
+                page.locator("#run").click()
+                expect(page.locator(".card .completed")).to_have_count(
+                    10, timeout=120000
+                )
+                first.get_by_role("button", name="View", exact=True).click()
+                expect(page.locator("#detail-content")).to_contain_text(
+                    "VQE probability"
+                )
+                with page.expect_download() as download:
+                    page.get_by_role("button", name="Export JSON").click()
+                exported = json.loads(Path(download.value.path()).read_text())
+                assert len(exported["result"]["preparation"]["state_sha256"]) == 64
+                assert len(exported["config"]["preparation"]["digest"]) == 64
+                assert abs(sum(exported["result"]["probs"].values()) - 1) < 1e-9
+
+                # Replay an incompatible request with the same verified source.
+                invalid = exported["config"]
+                invalid["problem"]["mapping"] = "parity"
+                token = page.request.get(
+                    f"http://127.0.0.1:{server.server_port}/api/catalogue"
+                ).json()["submission_token"]
+                rejected = page.request.post(
+                    f"http://127.0.0.1:{server.server_port}/api/runs",
+                    data=invalid,
+                    headers={"X-Studio-Token": token},
+                )
+                assert (
+                    rejected.status == 400
+                    and "mapping differs" in rejected.json()["error"]
+                )
+                page.locator("#detail-content").get_by_role(
+                    "button", name="Re-run", exact=True
+                ).click()
+                page.locator("#run").click()
+                expect(page.locator(".card .completed")).to_have_count(
+                    11, timeout=120000
+                )
+                expect(first.locator("dd").filter(has_text="Yes")).to_have_count(1)
+                page.get_by_role("button", name="Use Hartree–Fock start").click()
+                page.locator("#run").click()
+                expect(page.locator(".card .completed")).to_have_count(
+                    12, timeout=120000
+                )
+                if page.locator("#clear-comparison").is_enabled():
+                    page.locator("#clear-comparison").click()
+                for card in page.locator(".card").all()[:2]:
+                    card.get_by_role("checkbox").check()
+                page.locator("#compare").click()
+                expect(page.locator("#detail-content")).to_contain_text(
+                    "Hartree–Fock probability"
+                )
+                expect(page.locator("#detail-content")).to_contain_text(
+                    "VQE probability"
+                )
                 assert errors == [], errors
                 browser.close()
                 print(
-                    "Browser smoke passed: VQE/ADAPT/VarQITE, refinement/source comparison, live progress, queued/running cancellation, comparisons, detail/export, restoration, cache reuse, reload, mobile, no JS errors."
+                    "Browser smoke passed: VQE/ADAPT/VarQITE, prepared-state QPE, refinement/source comparison, live progress, queued/running cancellation, comparisons, detail/export, restoration, cache reuse, reload, mobile, no JS errors."
                 )
         finally:
             (control / "release").touch()

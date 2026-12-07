@@ -143,7 +143,7 @@ def resolve_problem(
                 raise ValueError(
                     f"{reference_name} is required when hamiltonian is provided."
                 )
-            resolved_reference = (
+            resolved_reference: np.ndarray | None = (
                 np.zeros(resolved_num_qubits, dtype=int)
                 if default_reference_state
                 else None

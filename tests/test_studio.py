@@ -58,7 +58,8 @@ def test_h2_maps_to_public_api(monkeypatch):
     [
         None,
         [],
-        {"method": "qpe"},
+        {"method": "unknown"},
+        {"method": "qpe", "settings": {"n_ancilla": 0}},
         {"force": True},
         {"problem": {"molecule": "invented"}},
         {"problem": {"basis": "6-31g"}},
@@ -128,6 +129,13 @@ def test_real_h2_defaults_cache_and_artifact():
     analysis = excitation.analyze(source, source["artifact_digest"])
     assert analysis["source_id"] == source["id"]
     assert analysis["source_energy"] == pytest.approx(fresh["energy"], abs=1e-8)
+    assert analysis["sector"] == {"electrons": 2, "twice_ms": 0}
+    # Excited_State_Identification.ipynb prints sector E0 to six decimals.
+    assert analysis["levels"][0] == pytest.approx(-1.137270, abs=5e-7, rel=0)
+    assert analysis["ground_error_mHa"] == pytest.approx(
+        abs(fresh["energy"] - (-1.137270)) * 1000, abs=0.00051, rel=0
+    )
+    assert analysis["source_sector_weight"] == pytest.approx(1, abs=1e-9, rel=0)
 
 
 def wait_for(predicate, timeout=30):
@@ -569,3 +577,60 @@ def test_studio_varqite_jobs():
     assert row["status"] == "completed", row.get("error")
     assert row["result"]["termination"]["reason"] == "budget_exhausted"
     assert row["artifact"].startswith("results/qite/")
+
+
+def test_lih_preview_and_saved_fingerprint():
+    from common.problem import problem_metadata, resolve_problem
+
+    from common.units import convert_length
+
+    # Cross_Method_Comparison.ipynb uses registry LiH at 1.6 Å with CAS(2,2).
+    notebook = resolve_problem(molecule="LiH", active_electrons=2, active_orbitals=2)
+    config = adapter.normalize(
+        {
+            "problem": {
+                "molecule": "LiH",
+                "bond_length": 1.6,
+                "active_electrons": 2,
+                "active_orbitals": 2,
+            },
+            "settings": {"steps": 1},
+        }
+    )
+    preview = adapter.preview(config)
+    assert preview == problem_metadata(notebook)
+    bohr = {
+        **config["problem"],
+        "unit": "bohr",
+        "bond_length": convert_length(1.6, from_unit="angstrom", to_unit="bohr"),
+    }
+    assert adapter.preview({"problem": bohr})["hamiltonian"] == preview["hamiltonian"]
+    run = adapter.execute(config)
+    artifact = artifacts()[find_artifact(config, run)]
+    assert artifact["resolved_config"]["hamiltonian"] == preview["hamiltonian"]
+    assert preview["num_qubits"] == 4
+
+
+@pytest.mark.parametrize("method", ["vqe", "varqite"])
+def test_qpe_source_validation_and_native_cache(method):
+    source_config = adapter.normalize({"method": method, "settings": {"steps": 1}})
+    source = adapter.execute(source_config)
+    name = find_artifact(source_config, source)
+    ref = {"artifact": name, "digest": artifacts()[name]["artifact_digest"]}
+    cfg = adapter.normalize(
+        {
+            "method": "qpe",
+            "preparation": ref,
+            "settings": {"shots": None, "n_ancilla": 2},
+        }
+    )
+    first = adapter.execute(cfg)
+    assert first["preparation"]["method"] == method
+    assert artifacts()[find_artifact(cfg, first)]["result"]["probs"] == first["probs"]
+    assert adapter.execute(cfg)["cache_hit"]
+    cfg["problem"]["mapping"] = "parity"
+    with pytest.raises(ValueError, match="mapping differs"):
+        adapter.execute(cfg)
+    cfg["preparation"]["digest"] = "changed"
+    with pytest.raises(ValueError, match="missing or changed"):
+        adapter.execute(cfg)

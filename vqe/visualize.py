@@ -62,11 +62,7 @@ def plot_lr_vqe_spectrum(
         nearest_E.append(float(exact_evals[j]))
         nearest_err.append(float(diffs[j]))
 
-    nearest_idx = _np.asarray(nearest_idx, dtype=int)
-    nearest_E = _np.asarray(nearest_E, dtype=float)
-    nearest_err = _np.asarray(nearest_err, dtype=float)
-
-    max_j = int(nearest_idx.max()) if nearest_idx.size else 0
+    max_j = max(nearest_idx, default=0)
     m_show = int(max(10, max_j + 6))
     exact_show = _np.asarray(exact_evals[:m_show], dtype=float)
 
@@ -84,9 +80,8 @@ def plot_lr_vqe_spectrum(
     _plt.axhline(E0, linestyle="--", linewidth=1.5, label="VQE reference E0")
 
     if lr_energies.size:
-        x_lr = nearest_idx.astype(float)
         _plt.scatter(
-            x_lr,
+            nearest_idx,
             lr_energies,
             s=70,
             marker="x",
@@ -94,10 +89,10 @@ def plot_lr_vqe_spectrum(
             label="LR-VQE: E0 + ω",
         )
 
-        for x, E_lr, E_ex in zip(x_lr, lr_energies, nearest_E):
+        for x, E_lr, E_ex in zip(nearest_idx, lr_energies, nearest_E):
             _plt.plot([x, x], [E_ex, E_lr], linewidth=1)
 
-        for x, E_lr, dE in zip(x_lr, lr_energies, nearest_err):
+        for x, E_lr, dE in zip(nearest_idx, lr_energies, nearest_err):
             _plt.annotate(
                 f"|ΔE|={float(dE):.1e}",
                 (float(x), float(E_lr)),
@@ -168,11 +163,7 @@ def plot_eom_vqe_spectrum(
         nearest_E.append(float(exact_evals[j]))
         nearest_err.append(float(diffs[j]))
 
-    nearest_idx = _np.asarray(nearest_idx, dtype=int)
-    nearest_E = _np.asarray(nearest_E, dtype=float)
-    nearest_err = _np.asarray(nearest_err, dtype=float)
-
-    max_j = int(nearest_idx.max()) if nearest_idx.size else 0
+    max_j = max(nearest_idx, default=0)
     m_show = int(max(10, max_j + 6))
     exact_show = _np.asarray(exact_evals[:m_show], dtype=float)
 
@@ -190,9 +181,8 @@ def plot_eom_vqe_spectrum(
     _plt.axhline(E0, linestyle="--", linewidth=1.5, label="VQE reference E0")
 
     if eom_energies.size:
-        x_eom = nearest_idx.astype(float)
         _plt.scatter(
-            x_eom,
+            nearest_idx,
             eom_energies,
             s=70,
             marker="x",
@@ -200,10 +190,10 @@ def plot_eom_vqe_spectrum(
             label="EOM-VQE: E0 + ω",
         )
 
-        for x, E_eom, E_ex in zip(x_eom, eom_energies, nearest_E):
+        for x, E_eom, E_ex in zip(nearest_idx, eom_energies, nearest_E):
             _plt.plot([x, x], [E_ex, E_eom], linewidth=1)
 
-        for x, E_eom, dE in zip(x_eom, eom_energies, nearest_err):
+        for x, E_eom, dE in zip(nearest_idx, eom_energies, nearest_err):
             _plt.annotate(
                 f"|ΔE|={float(dE):.1e}",
                 (float(x), float(E_eom)),
@@ -281,11 +271,7 @@ def plot_eom_qse_spectrum(
         nearest_E.append(float(exact_evals[j]))
         nearest_err.append(float(diffs[j]))
 
-    nearest_idx = _np.asarray(nearest_idx, dtype=int)
-    nearest_E = _np.asarray(nearest_E, dtype=float)
-    nearest_err = _np.asarray(nearest_err, dtype=float)
-
-    max_j = int(nearest_idx.max()) if nearest_idx.size else 0
+    max_j = max(nearest_idx, default=0)
     m_show = int(max(10, max_j + 6))
     exact_show = _np.asarray(exact_evals[:m_show], dtype=float)
 
@@ -303,9 +289,8 @@ def plot_eom_qse_spectrum(
     _plt.axhline(E0, linestyle="--", linewidth=1.5, label="VQE reference E0")
 
     if eom_energies.size:
-        x_eom = nearest_idx.astype(float)
         _plt.scatter(
-            x_eom,
+            nearest_idx,
             eom_energies,
             s=70,
             marker="x",
@@ -313,10 +298,10 @@ def plot_eom_qse_spectrum(
             label="EOM-QSE: E0 + ω",
         )
 
-        for x, E_eom, E_ex in zip(x_eom, eom_energies, nearest_E):
+        for x, E_eom, E_ex in zip(nearest_idx, eom_energies, nearest_E):
             _plt.plot([x, x], [E_ex, E_eom], linewidth=1)
 
-        for x, E_eom, dE in zip(x_eom, eom_energies, nearest_err):
+        for x, E_eom, dE in zip(nearest_idx, eom_energies, nearest_err):
             _plt.annotate(
                 f"|ΔE|={float(dE):.1e}",
                 (float(x), float(E_eom)),

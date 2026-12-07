@@ -26,7 +26,7 @@ def reference_occupation(
         )
     n_alpha = (electrons + unpaired) // 2
     n_beta = (electrons - unpaired) // 2
-    bits = np.zeros(orbitals, dtype=int)
+    bits: np.ndarray = np.zeros(orbitals, dtype=int)
     bits[: 2 * n_alpha : 2] = 1
     bits[1 : 2 * n_beta : 2] = 1
     return bits

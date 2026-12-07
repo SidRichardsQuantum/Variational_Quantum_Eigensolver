@@ -361,8 +361,8 @@ def _project_state(Hmat, psi, op_specs, *, k, eps, return_states):
         Opsi.append(Omat @ psi)
 
     m = len(Opsi)
-    Hs = np.zeros((m, m), dtype=complex)
-    Ss = np.zeros((m, m), dtype=complex)
+    Hs: np.ndarray = np.zeros((m, m), dtype=complex)
+    Ss: np.ndarray = np.zeros((m, m), dtype=complex)
 
     # Compute H_ij = <O_i psi| H |O_j psi>, S_ij = <O_i psi|O_j psi>
     H_Opsi = [Hmat @ v for v in Opsi]
@@ -617,15 +617,14 @@ def compare_h2_excitation(
 ):
     """Compare H₂ pools against the (N=2, Ms=0) spectrum, optionally testing each exchange alone."""
     from common.encoding import encoding_cnots
-    from common.sectors import sector_spectrum
+    from common.sectors import sector_spectrum, state_diagnostics
 
     psi = np.asarray(state, dtype=complex)
     if psi.shape != (16,) or not np.isclose(np.linalg.norm(psi), 1, atol=1e-8, rtol=0):
         raise ValueError("Expected a normalized four-qubit H₂ statevector")
     matrix = np.asarray(qml.matrix(hamiltonian, wire_order=range(4)), dtype=complex)
-    energies, vectors = sector_spectrum(
-        matrix, 4, electrons=2, twice_ms=0, mapping=mapping
-    )
+    sector = {"electrons": 2, "twice_ms": 0}
+    energies, vectors = sector_spectrum(matrix, 4, mapping=mapping, **sector)
     groups = np.split(
         np.arange(len(energies)), np.flatnonzero(np.diff(energies) > 1e-8) + 1
     )
@@ -637,11 +636,11 @@ def compare_h2_excitation(
     # Conjugate each occupation-basis X pair by the source encoding's CNOTs.
     exchanges = []
     for pair in ((0, 2), (1, 3)):
-        mask = np.zeros(4, dtype=int)
+        mask: np.ndarray = np.zeros(4, dtype=int)
         mask[list(pair)] = 1
         for control, target in encoding_cnots(4, mapping):
             mask[target] ^= mask[control]
-        wires = tuple(np.flatnonzero(mask))
+        wires = tuple(int(i) for i in np.flatnonzero(mask))
         exchanges.append(PauliWordSpec("X" * len(wires), wires))
 
     runs = []
@@ -669,10 +668,14 @@ def compare_h2_excitation(
                 ),
             }
         )
+    diagnostics = state_diagnostics(psi, 4, mapping=mapping, **sector)
     source_energy = float(np.vdot(psi, matrix @ psi).real)
     return {
         "levels": levels,
         "runs": runs,
+        "sector": sector,
+        "source_sector_weight": diagnostics["sector_weight"],
+        "source_diagnostics": diagnostics,
         "source_energy": source_energy,
         "ground_error_mHa": abs(source_energy - levels[0]) * 1000,
     }

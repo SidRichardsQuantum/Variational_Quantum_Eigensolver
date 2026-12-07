@@ -199,6 +199,8 @@ def analyze_qpe_result(
     """
     t = float(result["t"])
     hf_energy = float(result["hf_energy"])
+    unwrap_reference = result.get("unwrap_reference_Ha")
+    reference = hf_energy if unwrap_reference is None else float(unwrap_reference)
     selected_energy = float(result["energy"])
     selected_bitstring = str(result["best_bitstring"])
     probs = {str(k): float(v) for k, v in result["probs"].items()}
@@ -209,7 +211,7 @@ def analyze_qpe_result(
         raise ValueError("QPE result contains no probabilities.")
 
     exact_ground_f = float(exact_ground)
-    selected = qpe_branch_candidates(selected_bitstring, t, hf_energy)
+    selected = qpe_branch_candidates(selected_bitstring, t, reference)
     selected_candidates = [selected["energy_msb"], selected["energy_lsb"]]
     oracle_selected_energy = min(
         selected_candidates,
@@ -218,7 +220,7 @@ def analyze_qpe_result(
 
     all_candidates = []
     for bitstring, probability in probs.items():
-        candidates = qpe_branch_candidates(bitstring, t, hf_energy)
+        candidates = qpe_branch_candidates(bitstring, t, reference)
         for orientation in ("msb", "lsb"):
             energy = float(candidates[f"energy_{orientation}"])
             all_candidates.append(

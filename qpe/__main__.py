@@ -75,7 +75,7 @@ def _parse_coordinates(s: str | None) -> np.ndarray | None:
     if not rows:
         return None
 
-    arr = np.asarray(rows, dtype=float)
+    arr: np.ndarray = np.asarray(rows, dtype=float)
     if arr.ndim != 2 or arr.shape[1] != 3:
         raise ValueError("Coordinates must parse to an array of shape (N, 3).")
     return arr

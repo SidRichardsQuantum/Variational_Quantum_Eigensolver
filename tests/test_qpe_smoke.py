@@ -249,3 +249,31 @@ def test_qpe_cli_returns_nonzero_on_failure() -> None:
     out = (p.stdout or "") + (p.stderr or "")
     assert p.returncode != 0
     assert "Unknown molecule" in out
+
+
+def test_saved_preparation_distribution_cache_and_unwrapping():
+    from common.problem import resolve_problem, problem_metadata
+
+    # Z has phases 3/4 and 1/4 at t=pi/2; a single bin uniquely identifies each.
+    h = qml.Z(0)
+    problem = resolve_problem(hamiltonian=h, num_qubits=1, reference_state=[0])
+    cfg = problem_metadata(problem)
+    kwargs = dict(
+        hamiltonian=h, hf_state=[0], n_ancilla=2, t=np.pi / 2, shots=None, plot=False
+    )
+    prepared = dict(config=cfg, final_state_real=[0, 1], final_state_imag=[0, 0])
+    eigen = run_qpe(**kwargs, preparation=prepared)
+    assert eigen["probs"]["01"] == pytest.approx(1)
+    assert run_qpe(**kwargs, preparation=prepared)["cache_hit"]
+    prepared["final_state_real"] = [0.5, np.sqrt(0.75)]
+    mixed = run_qpe(**kwargs, preparation=prepared)
+    assert not mixed["cache_hit"]
+    assert mixed["probs"]["01"] == pytest.approx(0.75)
+    assert mixed["probs"]["11"] == pytest.approx(0.25)
+    shifted = run_qpe(**kwargs, preparation=prepared, unwrap_reference_Ha=3.0)
+    assert shifted["energy"] == pytest.approx(3)
+    sampled = run_qpe(**{**kwargs, "shots": 1000}, preparation=prepared)
+    assert sampled["probs"]["01"] == pytest.approx(0.75, abs=0.08)
+    prepared["config"] = {**cfg, "mapping": "parity"}
+    with pytest.raises(ValueError, match="mapping"):
+        run_qpe(**kwargs, preparation=prepared)

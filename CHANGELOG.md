@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.35] - December 7, 2026
+
+- Add full-register and sector reference spectra, energy variance, and
+  molecular-state diagnostics for pure and mixed states. The saved H₂ Studio
+  analysis reports particle number, spin projection, total spin squared, and
+  sector weight alongside the energy error.
+- Start QPE from a saved noiseless VQE or VarQITE state in Python or Studio.
+  Studio verifies the source artifact, compares ancilla probabilities with a
+  Hartree–Fock start, reuses the native QPE cache, and exports preparation
+  provenance with the result.
+- Add LiH bond-length and active-space controls with a resolved-problem preview
+  in Studio. Add regression checks for the published H₂ grouped-measurement
+  error and expanded-pool QSE excitation overlap.
+- Extend the fast test matrix to Python 3.10–3.13 and both NumPy major versions.
+
 ## [0.3.34] - December 1, 2026
 
 ### Added
