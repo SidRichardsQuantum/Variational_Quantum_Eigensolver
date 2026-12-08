@@ -1588,7 +1588,7 @@ def run_vqe_geometry_scan(
         values.reverse()
     seeds = [int(seed) for seed in seeds] if seeds is not None else []
     seeds = seeds or [0]
-    predecessors = {}
+    predecessors: dict[int, tuple[float, dict]] = {}
     details = []
     resolved_stepsize = (
         get_optimizer_stepsize(optimizer_name) if stepsize is None else float(stepsize)

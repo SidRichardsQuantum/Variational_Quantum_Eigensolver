@@ -49,7 +49,7 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
   simulator states. Extend this to reproducible gate-level preparation circuits
   to model preparation noise and report hardware gate costs.
 - Geometry scans support independent starts and per-seed forward or reverse
-  continuation. The [N₂ stretch study](notebooks/benchmarks/vqe/N2/bond_stretch.py)
+  continuation. The [N₂ stretch study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/N2/bond_stretch.py)
   compares sector-energy errors and optimizer updates on a common grid.
 - **Observable trajectories.** Extract the exact QRTE notebook's analysis into
   helpers for reconstructing states from parameter histories, evaluating Pauli

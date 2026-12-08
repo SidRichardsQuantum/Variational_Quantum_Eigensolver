@@ -32,7 +32,7 @@ def lih_dipole(problem: ResolvedProblem, state) -> dict:
         raise ValueError("Expected two finite LiH coordinates")
     origin = coords[problem.symbols.index("Li")]
     bond = coords[problem.symbols.index("H")] - origin
-    length = np.linalg.norm(bond)
+    length = float(np.linalg.norm(bond))
     if not length:
         raise ValueError("Li and H must have distinct positions")
     axis = bond / length

@@ -20,6 +20,7 @@ def test_reverse_chains_preserve_each_seeds_parameters(tmp_path):
         (0.7, 2, 0.9),
         (0.7, 7, 0.9),
     ]
+
     def record(row):
         (path,) = tmp_path.rglob(f'*{row["signature"]}.json')
         return json.loads(path.read_text())["result"]
