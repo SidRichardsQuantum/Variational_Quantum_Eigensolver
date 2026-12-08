@@ -303,6 +303,10 @@ rows = summarize_registry_coverage()
 
 The Python APIs also support a direct qubit-Hamiltonian mode for algorithm benchmarking outside chemistry.
 
+Studio offers ground-state VQE for the [Ising chain](docs/models/ising.md) and
+[Hubbard dimer](docs/models/hubbard.md). The [XXZ Heisenberg](docs/models/heisenberg.md)
+and [SSH](docs/models/ssh.md) pages describe the existing Python benchmarks.
+
 Currently supported:
 
 - `run_vqe(..., hamiltonian=H, num_qubits=..., reference_state=...)`

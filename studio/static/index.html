@@ -24,13 +24,14 @@
         <div class="eyebrow">01 / CONFIGURE</div>
         <h1>Experiment composer</h1>
         <p class="muted">
-          A reproducible path from molecular problem to variational energy.
+          A reproducible path from Hamiltonian to variational energy.
         </p>
         <form id="composer">
           <label>Method<select id="method" name="method"></select></label>
+          <label id="system-kind" hidden>System<select id="system"><option value="molecule">Molecule</option><option value="model">Model Hamiltonian</option></select></label>
           <div id="initialization"></div>
           <div id="fields"></div>
-          <button type="button" id="preview" hidden>Preview LiH problem</button>
+          <button type="button" id="preview" hidden>Preview problem</button>
           <output id="preview-result" aria-live="polite"></output>
           <button class="primary" id="run" disabled>
             Run experiment <span aria-hidden="true">↗</span>

@@ -91,8 +91,16 @@ bases require explicit geometry in the Python API. Some molecule/ansatz
 combinations may fail, and larger systems may take substantial time; the actual
 solver exception appears on the run card.
 
+For ground-state VQE, choose **System → Model Hamiltonian** for the
+[Ising chain](models/ising.md) or the [Hubbard dimer](models/hubbard.md).
+Set the couplings in hartree and preview the qubit count. Submitted settings
+are available in history, re-run, and JSON export.
+
+**Preview problem** shows active electrons, spatial orbitals, and system qubits
+for any registry molecule before a run. QPE lists its ancillas separately.
+
 For the LiH cross-method benchmark, enter a Li–H distance of 1.6 angstrom,
-two active electrons and two active spatial orbitals. **Preview LiH problem**
+two active electrons and two active spatial orbitals. **Preview problem**
 resolves the geometry and four-qubit register before submission. You can also
 enter the distance in bohr. Empty numeric inputs use the registry defaults.
 

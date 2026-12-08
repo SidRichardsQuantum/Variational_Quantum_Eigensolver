@@ -40,7 +40,7 @@ def catalogue():
         }[method]
 
         def field(group, name, label, kind, help_text, **extra):
-            default = defaults.get(API_NAMES.get(name, name))
+            default = extra.pop("default", defaults.get(API_NAMES.get(name, name)))
             if name == "basis":
                 default = MOLECULES[defaults["molecule"]]["basis"].lower()
             return dict(
@@ -334,8 +334,62 @@ def catalogue():
             ]
         return fields
 
+    molecular_vqe = method_fields("vqe")
+    model_fields = [
+        dict(
+            group="problem",
+            name="model",
+            label="Model Hamiltonian",
+            type="enum",
+            default="TFIM",
+            values=["TFIM", "Hubbard dimer"],
+            help="A transverse-field Ising chain or a half-filled Fermi–Hubbard dimer.",
+        ),
+        dict(
+            group="problem",
+            name="sites",
+            label="Chain length",
+            type="integer",
+            default=4,
+            minimum=2,
+            maximum=12,
+            for_model="TFIM",
+            help="One qubit per site.",
+        ),
+        dict(
+            group="problem",
+            name="boundary",
+            label="Boundary conditions",
+            type="enum",
+            default="open",
+            values=["open", "periodic"],
+            for_model="TFIM",
+            help="Periodic closes the chain. Each distinct bond counts once.",
+        ),
+    ]
+    for model, name, label, default in [
+        ("TFIM", "j", "Ising coupling J", 1.0),
+        ("TFIM", "g", "Transverse field g", 1.0),
+        ("Hubbard dimer", "t", "Hopping t", 1.0),
+        ("Hubbard dimer", "u", "On-site interaction U", 4.0),
+    ]:
+        model_fields.append(
+            dict(
+                group="problem",
+                name=name,
+                label=label,
+                type="number",
+                default=default,
+                for_model=model,
+                help="Energy in hartree.",
+            )
+        )
+    model_fields.extend(
+        f for f in molecular_vqe if f["group"] == "settings" and f["name"] != "ansatz"
+    )
     return {
         "schema_version": 1,
+        "model_vqe_fields": model_fields,
         "methods": [
             {"id": key, "label": label, "fields": method_fields(key)}
             for key, label in METHODS.items()
@@ -356,7 +410,15 @@ def normalize(raw):
     method = raw.get("method", "vqe")
     if not isinstance(method, str) or method not in METHODS:
         raise ValueError("Unsupported method; choose a catalogue entry")
-    fields = next(m["fields"] for m in catalogue()["methods"] if m["id"] == method)
+    schema = catalogue()
+    model_mode = isinstance(raw.get("problem"), dict) and "model" in raw["problem"]
+    if model_mode and (method != "vqe" or "refinement" in raw or "preparation" in raw):
+        raise ValueError("The model composer supports ground-state VQE")
+    fields = (
+        schema["model_vqe_fields"]
+        if model_mode
+        else next(m["fields"] for m in schema["methods"] if m["id"] == method)
+    )
     out = {"method": method, "problem": {}, "settings": {}}
     for group in ("problem", "settings"):
         values = raw.get(group, {})
@@ -367,7 +429,13 @@ def normalize(raw):
         value = raw.get(f["group"], {}).get(f["name"], f["default"])
         if f.get("for_molecule") and out["problem"]["molecule"] != f["for_molecule"]:
             if f["name"] in raw.get("problem", {}):
-                raise ValueError(f"{f['name']} is only available for LiH")
+                raise ValueError(
+                    f"{f['name']} is only available for {f['for_molecule']}"
+                )
+            continue
+        if f.get("for_model") and out["problem"]["model"] != f["for_model"]:
+            if f["name"] in raw["problem"]:
+                raise ValueError(f"{f['name']} is only available for {f['for_model']}")
             continue
         kind = f["type"]
         if kind == "registry":
@@ -414,11 +482,66 @@ def normalize(raw):
 
 
 def problem_inputs(problem):
+    if "model" in problem:
+        from common.models import hubbard_dimer, transverse_field_ising
+
+        if problem["model"] == "TFIM":
+            sites = problem["sites"]
+            hamiltonian = transverse_field_ising(
+                sites, j=problem["j"], g=problem["g"], boundary=problem["boundary"]
+            )
+            reference = [0] * sites
+        else:
+            hamiltonian = hubbard_dimer(t=problem["t"], u=problem["u"])
+            reference = [1, 0, 0, 1]
+        return dict(
+            molecule=problem["model"],
+            hamiltonian=hamiltonian,
+            num_qubits=len(reference),
+            reference_state=reference,
+            basis="model",
+        )
     inputs = dict(problem)
     length = inputs.pop("bond_length", None)
     if length is not None:
         inputs.update(symbols=["Li", "H"], coordinates=[[0, 0, 0], [0, 0, length]])
     return inputs
+
+
+def register_preview(experiment):
+    """Resolve geometry and register size without building a Hamiltonian."""
+    from common.hamiltonian import resolve_active_space
+    from common.units import convert_coordinates
+
+    problem = normalize(experiment)["problem"]
+    if "model" in problem:
+        return dict(model=problem["model"], num_qubits=problem.get("sites", 4))
+    inputs = problem_inputs(problem)
+    preset = MOLECULES[inputs["molecule"]]
+    unit = inputs.get("unit", preset["unit"])
+    symbols = inputs.get("symbols", preset["symbols"])
+    coordinates = inputs.get("coordinates")
+    if coordinates is None:
+        coordinates = convert_coordinates(
+            preset["coordinates"], from_unit=preset["unit"], to_unit=unit
+        )
+    electrons, qubits, _ = resolve_active_space(
+        symbols=symbols,
+        coordinates=coordinates,
+        charge=preset["charge"],
+        multiplicity=preset["multiplicity"],
+        basis=inputs["basis"],
+        active_electrons=inputs.get("active_electrons"),
+        active_orbitals=inputs.get("active_orbitals"),
+    )
+    return dict(
+        symbols=symbols,
+        geometry=coordinates,
+        unit=unit,
+        active_electrons=electrons,
+        active_orbitals=qubits // 2,
+        num_qubits=qubits,
+    )
 
 
 def preview(experiment):
@@ -428,7 +551,7 @@ def preview(experiment):
     config = normalize(experiment)
     problem = resolve_problem(**problem_inputs(config["problem"]))
     metadata = problem_metadata(problem)
-    if metadata["active_electrons"] is None:
+    if "model" not in config["problem"] and metadata["active_electrons"] is None:
         metadata["active_electrons"] = int(
             occupation_bits(problem.reference_state, problem.mapping).sum()
         )
@@ -443,6 +566,15 @@ def to_kwargs(experiment):
         **{API_NAMES.get(k, k): v for k, v in config["settings"].items()},
         "plot": False,
     }
+    if "model" in config["problem"]:
+        kwargs.update(
+            ansatz_name=(
+                "TFIM-HVA"
+                if config["problem"]["model"] == "TFIM"
+                else "NumberPreservingGivens"
+            ),
+            ansatz_kwargs={"layers": 4},
+        )
     if "refinement" in config:
         kwargs.update(refinement_kwargs(config))
     if "preparation" in config:

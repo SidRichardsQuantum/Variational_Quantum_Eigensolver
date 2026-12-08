@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from . import excitation
-from .adapter import catalogue, json_bytes, preview
+from .adapter import catalogue, json_bytes, preview, register_preview
 from .dipole import saved_lih_dipole
 from .jobs import Jobs
 
@@ -151,7 +151,11 @@ def make_server(host="127.0.0.1", port=8000):
                 except KeyError:
                     self.send(404, json_bytes({"error": "Run not found"}))
                 return
-            if self.path not in {"/api/runs", "/api/problem-preview"}:
+            if self.path not in {
+                "/api/runs",
+                "/api/problem-preview",
+                "/api/register-preview",
+            }:
                 self.send(404, json_bytes({"error": "Not found"}))
                 return
             try:
@@ -164,7 +168,9 @@ def make_server(host="127.0.0.1", port=8000):
                 if not 0 < length <= 16384:
                     raise ValueError("Expected a JSON body of at most 16 KiB")
                 raw = json.loads(self.rfile.read(length))
-                if self.path == "/api/problem-preview":
+                if self.path == "/api/register-preview":
+                    self.send(200, json_bytes(register_preview(raw)))
+                elif self.path == "/api/problem-preview":
                     self.send(200, json_bytes(preview(raw)))
                 else:
                     self.send(202, json_bytes(jobs.submit(raw)))

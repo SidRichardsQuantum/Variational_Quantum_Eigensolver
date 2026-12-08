@@ -107,6 +107,9 @@ label {
   font-weight: 600;
   margin: 0 0 17px;
 }
+label[hidden] {
+  display: none;
+}
 label small {
   display: block;
   font-size: 10px;

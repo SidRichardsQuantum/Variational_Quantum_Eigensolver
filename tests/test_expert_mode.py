@@ -202,3 +202,28 @@ def test_qrte_expert_cache_key_uses_canonical_hamiltonian_fingerprint() -> None:
     assert fresh["cache_hit"] is False
     assert cached["cache_hit"] is True
     assert np.isclose(float(cached["compute_runtime_s"]), fresh["compute_runtime_s"])
+
+
+def test_ising_model_boundary_and_published_open_chain():
+    from common.models import transverse_field_ising
+
+    def ground(n, **options):
+        H = transverse_field_ising(n, **options)
+        return np.linalg.eigvalsh(qml.matrix(H, wire_order=range(n)))[0]
+
+    assert np.isclose(ground(4), -4.7587704831)
+    assert np.isclose(ground(4, g=0, boundary="periodic"), -4)
+    assert np.isclose(ground(2, g=0, boundary="periodic"), -1)
+
+
+def test_half_filled_hubbard_energy_and_double_occupancy():
+    from common.models import hubbard_dimer
+
+    # One up and one down in site-major wire order.
+    indices = [3, 6, 9, 12]
+    for u in (0, 2, 4, 8):
+        matrix = qml.matrix(hubbard_dimer(u=u), wire_order=range(4))
+        energies, states = np.linalg.eigh(matrix[np.ix_(indices, indices)])
+        gap = np.hypot(u, 4)
+        assert np.isclose(energies[0], (u - gap) / 2)
+        assert np.isclose(sum(abs(states[[0, 3], 0]) ** 2), (1 - u / gap) / 2)

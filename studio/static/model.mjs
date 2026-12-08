@@ -22,6 +22,8 @@ export function syncRegistry(method, config) {
   for (const f of method.fields) {
     if (f.for_molecule && config.problem.molecule !== f.for_molecule) delete config.problem[f.name];
     else if (f.for_molecule && config.problem[f.name] === undefined) config.problem[f.name] = f.default;
+    if (f.for_model && config.problem.model !== f.for_model) delete config.problem[f.name];
+    else if (f.for_model && config.problem[f.name] === undefined) config.problem[f.name] = f.default;
     if (f.type === "registry")
       config[f.group][f.name] = f.values_by_molecule[config.problem.molecule];
   }

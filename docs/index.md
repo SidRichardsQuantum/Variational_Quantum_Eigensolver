@@ -363,6 +363,17 @@ Caching And Artifacts <common/caching_and_artifacts>
 ```{toctree}
 :hidden:
 :maxdepth: 1
+:caption: Model Hamiltonians
+
+models/ising
+models/heisenberg
+models/ssh
+models/hubbard
+```
+
+```{toctree}
+:hidden:
+:maxdepth: 1
 :titlesonly:
 :caption: VQE
 

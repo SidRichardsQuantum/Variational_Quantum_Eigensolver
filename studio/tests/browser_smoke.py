@@ -332,6 +332,7 @@ def main():
                     "document.documentElement.scrollWidth <= window.innerWidth"
                 )
                 page.screenshot(path="/tmp/vqe-studio-mobile.png", full_page=True)
+                page.locator("#method").select_option("vqe")
                 page.locator('[name="problem.molecule"]').select_option("LiH")
                 for name, value in (
                     ("bond_length", "1.6"),
@@ -339,7 +340,7 @@ def main():
                     ("active_orbitals", "2"),
                 ):
                     page.locator(f'[name="problem.{name}"]').fill(value)
-                page.get_by_role("button", name="Preview LiH problem").click()
+                page.get_by_role("button", name="Preview problem").click()
                 expect(page.locator("#preview-result")).to_contain_text(
                     "1.600000 angstrom · 2 active electrons · 2 spatial orbitals · 4 qubits",
                     timeout=120000,
@@ -449,6 +450,24 @@ def main():
                 )
                 expect(page.locator("#detail-content")).to_contain_text(
                     "VQE probability"
+                )
+                page.keyboard.press("Escape")
+                page.locator("#method").select_option("vqe")
+                page.locator("#system").select_option("model")
+                page.locator('[name="problem.sites"]').fill("3")
+                page.locator('[name="problem.boundary"]').select_option("periodic")
+                page.get_by_role("button", name="Preview problem").click()
+                expect(page.locator("#preview-result")).to_have_text("TFIM · 3 qubits")
+                page.locator('[name="settings.steps"]').fill("1")
+                page.locator("#run").click()
+                expect(page.locator(".card .completed")).to_have_count(
+                    13, timeout=120000
+                )
+                page.locator('[name="problem.model"]').select_option("Hubbard dimer")
+                expect(page.locator('[name="problem.sites"]')).to_have_count(0)
+                page.get_by_role("button", name="Preview problem").click()
+                expect(page.locator("#preview-result")).to_have_text(
+                    "Hubbard dimer · 4 qubits"
                 )
                 assert errors == [], errors
                 browser.close()

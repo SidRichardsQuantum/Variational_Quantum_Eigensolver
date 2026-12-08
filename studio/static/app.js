@@ -32,11 +32,18 @@ async function api(path, options) {
   if (!response.ok) throw new Error(value.error ?? `HTTP ${response.status}`);
   return value;
 }
+function composerSchema() {
+  return config.problem.model ? {id: "vqe", fields: catalogue.model_vqe_fields} : method;
+}
 function renderComposer() {
+  $("system-kind").hidden = method.id !== "vqe";
+  $("system").disabled = Boolean(config.preparation || config.refinement);
+  $("system").value = config.problem.model ? "model" : "molecule";
+  const schema = composerSchema();
   controls.clear();
-  syncRegistry(method, config);
+  $("preview").hidden = false;
+  syncRegistry(schema, config);
   $("preview-result").textContent = "";
-  $("preview").hidden = config.problem.molecule !== "LiH";
   const initialization = $("initialization");
   initialization.replaceChildren();
   if (config.refinement) {
@@ -59,7 +66,8 @@ function renderComposer() {
     );
   }
   $("fields").replaceChildren();
-  for (const f of method.fields) {
+  for (const f of schema.fields) {
+    if (f.for_model && f.for_model !== config.problem.model) continue;
     if (f.for_molecule && config.problem.molecule !== f.for_molecule) continue;
     const label = el("label", f.label);
     const control = el(f.type === "enum" ? "select" : "input");
@@ -91,8 +99,8 @@ function renderComposer() {
     });
     control.addEventListener("change", () => {
       config[f.group][f.name] = inputValue(f, control.value);
-      syncRegistry(method, config);
-      if (f.name === "molecule") renderComposer();
+      syncRegistry(schema, config);
+      if (["molecule", "model"].includes(f.name)) renderComposer();
       else refreshDefaults();
     });
     controls.set(f.name, control);
@@ -102,7 +110,7 @@ function renderComposer() {
   refreshDefaults();
 }
 function refreshDefaults() {
-  for (const field of method.fields) {
+  for (const field of composerSchema().fields) {
     const control = controls.get(field.name);
     if (!control) continue;
     control.value = fieldValue(field, config, catalogue);
@@ -117,15 +125,24 @@ function refreshDefaults() {
 $("fields").addEventListener("input", () => { $("preview-result").textContent = ""; });
 $("preview").addEventListener("click", async () => {
   const request = JSON.stringify(config);
-  $("preview-result").textContent = "Resolving LiH…";
+  $("preview-result").textContent = `Resolving ${config.problem.model ?? config.problem.molecule}…`;
   try {
-    const p = await api("/api/problem-preview", {
+    const p = await api("/api/register-preview", {
       method: "POST", headers: {"Content-Type": "application/json", "X-Studio-Token": catalogue.submission_token},
       body: request,
     });
     if (request === JSON.stringify(config)) {
-      const length = Math.hypot(...p.geometry[1].map((x, i) => x - p.geometry[0][i]));
-      $("preview-result").textContent = `Li–H ${length.toPrecision(7)} ${p.unit} · ${p.active_electrons} active electrons · ${p.active_orbitals} spatial orbitals · ${p.num_qubits} qubits`;
+      if (p.model) {
+        $("preview-result").textContent = `${p.model} · ${p.num_qubits} qubits`;
+        return;
+      }
+      let geometry = config.problem.molecule;
+      if (p.geometry.length === 2) {
+        const length = Math.hypot(...p.geometry[1].map((x, i) => x - p.geometry[0][i]));
+        geometry = `${p.symbols.join("–")} ${length.toPrecision(7)} ${p.unit}`;
+      }
+      const ancillas = config.method === "qpe" ? ` + ${config.settings.n_ancilla} ancillas` : "";
+      $("preview-result").textContent = `${geometry} · ${p.active_electrons} active electron${p.active_electrons === 1 ? "" : "s"} · ${p.active_orbitals} spatial orbital${p.active_orbitals === 1 ? "" : "s"} · ${p.num_qubits} qubits${ancillas}`;
     }
   } catch (error) {
     if (request === JSON.stringify(config)) $("preview-result").textContent = error.message;
@@ -141,7 +158,7 @@ function reuse(row) {
   $("notice").textContent =
     "Configuration restored. Press Run experiment to submit; matching runs may use cache.";
   $("composer").scrollIntoView({ behavior: "smooth", block: "start" });
-  controls.get("molecule").focus();
+  (controls.get("model") ?? controls.get("molecule")).focus();
 }
 function button(label, action) {
   const b = el("button", label);
@@ -209,7 +226,7 @@ async function view(row, refresh = false) {
     if (["submitted", "running"].includes(full.status))
       actions.append(button("Cancel", () => cancelRun(full)));
     if (full.config) actions.append(button("Re-run", () => reuse(full)));
-    if (full.config && full.method === "vqe" && full.status === "completed" && full.result?.final_params_shape && full.artifact && full.artifact_digest && !Object.keys(full.resolved_config?.noise ?? {}).length)
+    if (full.config && !full.config.problem.model && full.method === "vqe" && full.status === "completed" && full.result?.final_params_shape && full.artifact && full.artifact_digest && !Object.keys(full.resolved_config?.noise ?? {}).length)
       actions.append(button("Refine with VarQITE", () => {
         method = catalogue.methods.find((m) => m.id === "varqite");
         config = defaults(method, full.config.problem);
@@ -221,7 +238,7 @@ async function view(row, refresh = false) {
         $("notice").textContent = "VQE parameters selected for refinement. Matching problem and circuit preparation are checked before submission. Change method to start independently.";
         $("composer").scrollIntoView({behavior: "smooth"});
       }));
-    if (full.config && ["vqe", "varqite"].includes(full.method) &&
+    if (full.config && !full.config.problem.model && ["vqe", "varqite"].includes(full.method) &&
         full.status === "completed" && full.artifact_digest && full.result?.final_state_real &&
         !Object.keys(full.resolved_config?.noise ?? {}).length) {
       actions.append(button("Run QPE from this state", () => {
@@ -416,7 +433,7 @@ function renderHistory(rows) {
     head.append(
       el(
         "h3",
-        `${c?.problem.molecule ?? resolved?.molecule ?? "Experiment"} / ${methodLabel(row)}`,
+        `${c?.problem.model ?? c?.problem.molecule ?? resolved?.molecule ?? "Experiment"} / ${methodLabel(row)}`,
       ),
       el("span", row.status, `pill ${row.status}`),
     );
@@ -579,6 +596,12 @@ try {
     o.value = m.id;
     $("method").append(o);
   }
+  $("system").addEventListener("change", () => {
+    const schema = $("system").value === "model"
+      ? {id: "vqe", fields: catalogue.model_vqe_fields} : method;
+    config = defaults(schema);
+    renderComposer();
+  });
   $("method").addEventListener("change", () => {
     method = catalogue.methods.find((m) => m.id === $("method").value);
     config = defaults(method, config.problem);

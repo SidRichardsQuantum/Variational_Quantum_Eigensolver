@@ -634,3 +634,15 @@ def test_qpe_source_validation_and_native_cache(method):
     cfg["preparation"]["digest"] = "changed"
     with pytest.raises(ValueError, match="missing or changed"):
         adapter.execute(cfg)
+
+
+@pytest.mark.parametrize("model", ["TFIM", "Hubbard dimer"])
+def test_model_vqe_artifact_and_cache(model):
+    config = adapter.normalize({"problem": {"model": model}, "settings": {"steps": 1}})
+    assert adapter.register_preview(config) == {"model": model, "num_qubits": 4}
+    first = adapter.execute(config)
+    name = find_artifact(config, first)
+    assert artifacts()[name]["resolved_config"]["molecule"] == model
+    assert adapter.execute(config)["cache_hit"]
+    with pytest.raises(ValueError):
+        adapter.normalize({"problem": {"model": model, "molecule": "H2"}})
