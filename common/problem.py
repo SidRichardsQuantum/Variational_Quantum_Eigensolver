@@ -17,7 +17,7 @@ from . import mpl_env as _mpl_env  # noqa: F401
 import pennylane as qml
 
 from .hamiltonian import _normalise_static_key, build_hamiltonian, resolve_active_space
-from .molecules import get_molecule_config
+from .molecules import get_molecule_config, registry_active_space
 
 
 @dataclass(frozen=True)
@@ -214,6 +214,9 @@ def resolve_problem(
         )
         molecule_label = str(molecule).strip() or "molecule"
     else:
+        active_electrons, active_orbitals = registry_active_space(
+            molecule, active_electrons, active_orbitals
+        )
         requested_multiplicity = None if multiplicity_int == 1 else multiplicity_int
         (
             H,

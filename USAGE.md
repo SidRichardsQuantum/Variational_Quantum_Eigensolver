@@ -490,11 +490,24 @@ vqe \
   --range 0.5 1.5 7
 ```
 
-Produces:
+Each geometry starts independently by default. Pass `--continuation forward`
+to start from the preceding geometry’s final parameters. Pass
+`--continuation reverse` to traverse the same supplied range from end to start.
+Each point gets a fresh optimizer. Use `--energy-tol` and `--patience` to stop
+on small energy changes, or use `--steps` alone for a fixed update budget.
 
-- energy curves
-- cached intermediate Hamiltonians
-- reproducible scan identifiers
+In Python, `run_vqe_geometry_scan(..., seeds=[0, 1], continuation="forward",
+return_details=True)` returns each seed’s energy history, update count,
+termination reason, direction, predecessor and run signature. Each seed follows
+its own chain. Without `return_details` the return value is the usual list of
+(parameter, mean energy, standard deviation) tuples. Cached warm runs record
+the source signature and transferred parameters.
+
+Parameters follow the ansatz’s wire and excitation indices. Molecular orbitals
+are recomputed at each geometry and may change sign, reorder or rotate within
+a degenerate subspace. Transferring these amplitudes supplies an initial guess
+in the new orbital basis. Compare both directions against a sector reference
+before drawing conclusions about convergence.
 
 ---
 

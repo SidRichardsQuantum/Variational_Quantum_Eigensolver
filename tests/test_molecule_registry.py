@@ -76,3 +76,18 @@ def test_get_molecule_config_returns_copy_like_dict() -> None:
 def test_unknown_molecule_raises() -> None:
     with pytest.raises(KeyError):
         get_molecule_config("NotAMolecule")
+
+
+def test_n2_preset_and_bond_scan_agree():
+    from common.geometry import generate_geometry
+    from common.units import convert_length
+
+    cfg = get_molecule_config("N2")
+    assert (cfg["charge"], cfg["multiplicity"]) == (0, 1)
+    symbols, coordinates = generate_geometry("N2_BOND", 1.09768)
+    assert symbols == cfg["symbols"]
+    np.testing.assert_allclose(coordinates, cfg["coordinates"])
+    length_bohr = convert_length(1.4, from_unit="angstrom", to_unit="bohr")
+    assert (
+        generate_geometry("N2_BOND", length_bohr, unit="bohr")[1][1, 2] == length_bohr
+    )

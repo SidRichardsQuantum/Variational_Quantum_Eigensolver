@@ -48,12 +48,9 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
 - **Prepared-state QPE.** The Python runner now accepts saved VQE and VarQITE
   simulator states. Extend this to reproducible gate-level preparation circuits
   to model preparation noise and report hardware gate costs.
-- **Geometry-scan continuation.** Allow each scan point to start from its
-  predecessor's parameters, with an independent chain for each seed. Keep
-  independent seeded starts as the default. Check ansatz and parameter
-  ordering, reference, mapping, and active space before transfer. Record scan
-  direction and predecessor in the output so a warm start can be reproduced.
-  Document how changing molecular orbitals affects interpretation of the transfer.
+- Geometry scans support independent starts and per-seed forward or reverse
+  continuation. The [N₂ stretch study](notebooks/benchmarks/vqe/N2/bond_stretch.py)
+  compares sector-energy errors and optimizer updates on a common grid.
 - **Observable trajectories.** Extract the exact QRTE notebook's analysis into
   helpers for reconstructing states from parameter histories, evaluating Pauli
   observables, and comparing trajectories with a reference. Preserve time grids,

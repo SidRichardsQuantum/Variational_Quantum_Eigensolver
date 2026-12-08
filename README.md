@@ -286,7 +286,13 @@ Built-in registry molecules currently include:
 - `Li`, `Li+`, `LiH`
 - `Be`, `Be+`, `BeH2`
 - `B`, `B+`, `C`, `C+`, `N`, `N+`, `O`, `O+`, `F`, `F+`, `Ne`
-- `H2O`
+- `N2`, `H2O`
+
+The neutral singlet `N2` preset uses the [NIST bond length](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7727379&Mask=136F)
+of 1.09768 Å. Its package and Studio preset uses six active electrons in six
+spatial orbitals (12 qubits). Use `active_electrons=14, active_orbitals=10` in
+Python for the full STO-3G space. The [N₂ bond-stretch benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/N2/bond_stretch.py)
+compares VQE with active-space configuration interaction at three geometries.
 
 If a target system is not in the registry, use explicit geometry inputs such as `symbols=...`, `coordinates=...`, `charge=...`, `multiplicity=...`, and `basis=...`.
 That keeps the run on the standard chemistry path and avoids expert mode unless you already have a prebuilt qubit Hamiltonian.

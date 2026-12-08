@@ -26,7 +26,7 @@ from pennylane import qchem
 
 from common.geometry import generate_geometry
 from common.encoding import encoding_cnots, occupation_bits
-from common.molecules import get_molecule_config
+from common.molecules import get_molecule_config, registry_active_space
 from common.spin import reference_occupation
 from common.units import convert_coordinates, convert_length, normalize_coordinate_unit
 
@@ -103,6 +103,8 @@ def _normalise_static_key(name: str) -> str:
     s2 = s.replace("_", "").strip()
 
     # Common simple molecules
+    if up == "N2":
+        return up
     if s2.upper() == "H2":
         return "H2"
     if s2.upper() == "H6":
@@ -347,6 +349,12 @@ def build_molecular_hamiltonian(
         H, n_qubits = _call_molecular_hamiltonian(method="openfermion")
         return H, int(n_qubits)
 
+    # The default DHF iteration can select a different occupied space on an
+    # N2 stretch. Use PySCF RHF for the validated closed-shell N2 curve.
+    if symbols == ["N", "N"] and charge == 0:
+        H, n_qubits = _call_molecular_hamiltonian(method="pyscf")
+        return H, int(n_qubits)
+
     # --- Attempt 1: default qchem backend, with mapping if supported ---
     try:
         H, n_qubits = _call_molecular_hamiltonian(method=None)
@@ -393,6 +401,9 @@ def build_from_molecule_name(
         cfg is the molecule config dict from common.molecules.
     """
     cfg = get_molecule_config(name)
+    active_electrons, active_orbitals = registry_active_space(
+        name, active_electrons, active_orbitals
+    )
     mult = int(cfg.get("multiplicity", 1) if multiplicity is None else multiplicity)
     H, n_qubits = build_molecular_hamiltonian(
         symbols=cfg["symbols"],
@@ -554,11 +565,16 @@ def build_hamiltonian(
             "with `symbols`, `coordinates`, `charge`, and `basis`."
         )
 
+    active_electrons, active_orbitals = registry_active_space(
+        mol, active_electrons, active_orbitals
+    )
     up = mol.upper()
 
     # Parametric tags: choose a default parameter
     if ("BOND" in up) or ("ANGLE" in up):
-        if up == "H2O_ANGLE":
+        if up == "N2_BOND":
+            default_param = get_molecule_config("N2")["coordinates"][1, 2]
+        elif up == "H2O_ANGLE":
             default_param = 104.5  # degrees
         elif up in {"H3+_BOND", "H3PLUS_BOND", "H3_PLUS_BOND"}:
             default_param = 0.9
@@ -710,11 +726,18 @@ def summarize_registry_coverage(
             return_metadata=True,
         )
 
-        matrix = np.asarray(
-            qml.matrix(hamiltonian, wire_order=list(range(int(num_qubits)))),
-            dtype=complex,
-        )
-        exact_ground_energy = float(np.min(np.linalg.eigvalsh(matrix)).real)
+        if num_qubits >= 10:
+            from scipy.sparse.linalg import eigsh
+
+            matrix_sparse = hamiltonian.sparse_matrix(
+                wire_order=range(num_qubits)
+            ).tocsr()
+            exact_ground_energy = float(
+                eigsh(matrix_sparse, k=1, which="SA", return_eigenvectors=False)[0]
+            )
+        else:
+            matrix = np.asarray(qml.matrix(hamiltonian, wire_order=range(num_qubits)))
+            exact_ground_energy = float(np.linalg.eigvalsh(matrix)[0])
 
         row = {
             "molecule": system,

@@ -375,6 +375,16 @@ MOLECULES = {
         "basis": "STO-3G",
         "unit": "angstrom",
     },
+    "N2": {
+        "active_electrons": 6,
+        "active_orbitals": 6,
+        "symbols": ["N", "N"],
+        "coordinates": np.array([[0, 0, 0], [0, 0, 1.09768]]),
+        "charge": 0,
+        "multiplicity": 1,
+        "basis": "STO-3G",
+        "unit": "angstrom",
+    },
 }
 
 
@@ -386,3 +396,14 @@ def get_molecule_config(name: str):
         raise KeyError(
             f"Unknown molecule '{name}'. Available = {list(MOLECULES.keys())}"
         )
+
+
+def registry_active_space(name, active_electrons, active_orbitals):
+    """Use the named preset only when neither active-space setting was supplied."""
+    if active_electrons is None and active_orbitals is None:
+        key = str(name).strip()
+        if key.upper() in {"N2", "N2_BOND"}:
+            key = "N2"
+        cfg = MOLECULES.get(key, {})
+        return cfg.get("active_electrons"), cfg.get("active_orbitals")
+    return active_electrons, active_orbitals

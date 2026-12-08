@@ -553,6 +553,10 @@ def handle_special_modes(args) -> bool:
         values = _np().linspace(float(start), float(end), int(num))
         run_vqe_geometry_scan(
             molecule=args.scan_geometry,
+            continuation=args.continuation,
+            seeds=[args.seed],
+            energy_tol=args.energy_tol,
+            patience=args.patience,
             param_name=args.param_name,
             param_values=values,
             ansatz_name=args.ansatz,
@@ -560,6 +564,8 @@ def handle_special_modes(args) -> bool:
             steps=args.steps,
             stepsize=args.stepsize,
             force=args.force,
+            mapping=args.mapping,
+            unit=args.unit,
             active_electrons=getattr(args, "active_electrons", None),
             active_orbitals=getattr(args, "active_orbitals", None),
         )
@@ -845,7 +851,7 @@ def build_parser() -> argparse.ArgumentParser:
     special.add_argument(
         "--scan-geometry",
         type=str,
-        help="Parametric geometry: H2_BOND, LiH_BOND, H2O_ANGLE",
+        help="Parametric geometry: H2_BOND, LiH_BOND, N2_BOND, H2O_ANGLE",
     )
     special.add_argument(
         "--range",
@@ -853,6 +859,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         metavar=("START", "END", "NUM"),
         help="Geometry scan range (required with --scan-geometry)",
+    )
+    special.add_argument(
+        "--continuation",
+        choices=("independent", "forward", "reverse"),
+        default="independent",
+        help="Initialization and traversal order for geometry scans",
     )
     special.add_argument("--param-name", type=str, default="param")
 

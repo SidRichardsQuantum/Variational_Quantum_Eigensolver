@@ -46,6 +46,7 @@ FULL_REGISTRY_MOLECULES = [
     "H6",
     "LiH",
     "BeH2",
+    "N2",
     "HeH+",
 ]
 

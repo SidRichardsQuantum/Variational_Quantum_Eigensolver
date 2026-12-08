@@ -26,7 +26,7 @@ Current registry names:
 | Hydrogen molecules and chains | `H2`, `H2+`, `H2-`, `H3`, `H3+`, `H4`, `H4+`, `H5+`, `H6` |
 | Noble gas atoms and ions | `He`, `He+`, `Ne` |
 | Small atoms and cations | `Li`, `Li+`, `Be`, `Be+`, `B`, `B+`, `C`, `C+`, `N`, `N+`, `O`, `O+`, `F`, `F+` |
-| Small molecules | `He2`, `HeH+`, `LiH`, `BeH2`, `H2O` |
+| Small molecules | `He2`, `HeH+`, `LiH`, `BeH2`, `H2O`, `N2` |
 
 The registry stores coordinates in angstrom by default. Public APIs accept a
 `unit` argument so callers can request geometry handling in `angstrom` or
@@ -121,6 +121,43 @@ Use active spaces when:
 - the full STO-3G problem is too large for a quick benchmark
 - you need a fair cross-method comparison on a fixed qubit count
 - you want a compact problem for noisy or multi-seed runs
+
+The `N2` preset uses CAS(6,6) in STO-3G, giving a 12-qubit register. Neutral
+singlet N₂ uses PySCF restricted Hartree–Fock orbitals. For a bond-length
+scan, pass the same active space in explicit-geometry runs:
+
+```bash
+vqe --scan-geometry N2_BOND --range 1.1 1.8 3 --active-electrons 6 --active-orbitals 6
+```
+
+The three-point benchmark uses UCCD in STO-3G CAS(6,6), seed 0, and three
+Adam updates of size 0.03 at each geometry. Independent runs and the first
+point of each warm scan start from the Hartree–Fock determinant (zero UCCD
+amplitudes). Every later warm point reuses the preceding amplitudes and starts
+a fresh optimizer. The symmetry-labeled PySCF CASCI and qubit-sector ground
+energies agree within 0.000001 Ha at all three points.
+
+| N–N distance (Å) | Sector ground energy (Ha) | Independent error (mHa) | Forward error (mHa) | Reverse error (mHa) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1.09768 | −107.621838 | 23.57 | 23.57 | 36.18 |
+| 1.40000 | −107.591182 | 74.19 | 55.01 | 41.06 |
+| 1.80000 | −107.459506 | 198.63 | 102.45 | 198.63 |
+
+All nine points used all three updates. At 1.4 Å, starting from the longer
+bond produced the lowest final error. At 1.8 Å, starting from the shorter
+bond nearly halved the error. Only the independent and forward runs at
+1.09768 Å reached the benchmark’s 25 mHa target, both on update 3.
+The final energy depends on scan direction at equal cost. Identifying the
+eigenstates would require a state-overlap comparison.
+
+Run `python notebooks/benchmarks/vqe/N2/bond_stretch.py` from an installed
+checkout. Each JSON row includes the energy history, absolute error, update
+count, termination reason and first update at the target (`null` if missed).
+Use `--steps`, `--energy-tol`, `--seeds` and `--target-mha` to change the
+comparison. The table used PennyLane 0.44.1, PySCF 2.15.1 and one BLAS/OpenMP
+thread. Orbital phases and rotations within degenerate subspaces can vary
+with the numerical environment. Warm starts reuse orbital indices across
+geometries without aligning the molecular orbitals.
 
 ## Cache Behavior
 

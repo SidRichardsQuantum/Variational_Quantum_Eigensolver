@@ -20,7 +20,7 @@ import pennylane as qml
 from pennylane import numpy as np
 
 from common.metrics import compute_fidelity
-from common.molecules import MOLECULES
+from common.molecules import MOLECULES, registry_active_space
 from common.persist import cached_compute_runtime, canonical_hamiltonian
 from common.problem import problem_metadata, resolve_problem
 from common.termination import optimize, stopping_config, supplied_parameters
@@ -156,6 +156,24 @@ def _select_low_qubit_molecules(
 # ================================================================
 # MAIN VQE EXECUTION
 # ================================================================
+def _scan_layout(config):
+    # For built-in ansatzes these inputs determine wire, gate and parameter order.
+    keys = (
+        "ansatz",
+        "ansatz_kwargs",
+        "symbols",
+        "basis",
+        "charge",
+        "multiplicity",
+        "mapping",
+        "active_electrons",
+        "active_orbitals",
+        "num_qubits",
+        "reference_state",
+    )
+    return {key: config[key] for key in keys}
+
+
 def run_vqe(
     molecule: str = "H2",
     seed: int = 0,
@@ -354,6 +372,16 @@ def run_vqe(
             if reference_state is None
             else np.array(reference_state, dtype=int).tolist()
         )
+
+    if (
+        initialization_source
+        and initialization_source.get("kind") == "geometry_scan"
+        and "layout" in initialization_source
+    ):
+        if initialization_source["layout"] != _scan_layout(cfg):
+            raise ValueError(
+                "Geometry scan predecessor has an incompatible ansatz or register"
+            )
 
     prefix = None
     if cache_enabled:
@@ -1511,6 +1539,11 @@ def run_vqe_geometry_scan(
     active_electrons: int | None = None,
     active_orbitals: int | None = None,
     show: bool = True,
+    *,
+    continuation: str = "independent",
+    return_details: bool = False,
+    energy_tol: float | None = None,
+    patience: int = 1,
 ):
     """
     Geometry scan using run_vqe + generate_geometry, mirroring the H₂O and LiH notebooks.
@@ -1519,11 +1552,19 @@ def run_vqe_geometry_scan(
     ----------
     show : bool
         Whether to display the generated plot.
+    continuation : str
+        Independent seeds at every point (default), or transfer the last parameters
+        per seed in supplied ("forward") or reversed ("reverse") grid order.
+    return_details : bool
+        Return per-seed records including direction, predecessor, and update count.
+    energy_tol, patience
+        Optional absolute energy-change stopping rule, restarted at every geometry.
 
     Returns
     -------
-    list of tuples
-        [(param_value, mean_E, std_E), ...]
+    list
+        By default, (parameter value, mean energy, standard deviation) tuples.
+        With return_details, one dictionary per point and seed, in traversal order.
     """
     import matplotlib.pyplot as plt
 
@@ -1532,22 +1573,51 @@ def run_vqe_geometry_scan(
         save_plot,
     )
 
+    active_electrons, active_orbitals = registry_active_space(
+        molecule, active_electrons, active_orbitals
+    )
     if param_values is None:
         raise ValueError("param_values must be specified")
 
+    if continuation not in {"independent", "forward", "reverse"}:
+        raise ValueError("continuation must be independent, forward, or reverse")
+    values = [float(value) for value in param_values]
+    if not values or not np.all(np.isfinite(values)):
+        raise ValueError("param_values must contain finite geometry values")
+    if continuation == "reverse":
+        values.reverse()
+    seeds = [int(seed) for seed in seeds] if seeds is not None else []
     seeds = seeds or [0]
+    predecessors = {}
+    details = []
     resolved_stepsize = (
         get_optimizer_stepsize(optimizer_name) if stepsize is None else float(stepsize)
     )
     results = []
 
-    for val in param_values:
+    for val in values:
         print(f"\n⚙️ Geometry: {param_name} = {val:.3f}")
         symbols, coordinates = generate_geometry(molecule, val, unit=unit)
 
         energies_for_val = []
-        for s in seeds:
-            np.random.seed(int(s))
+        for chain, s in enumerate(seeds):
+            previous = predecessors.get(chain)
+            source = None
+            params0 = None
+            if previous is not None:
+                prev_val, prev_run = previous
+                params0 = np.asarray(prev_run["final_params"]).reshape(
+                    prev_run["final_params_shape"]
+                )
+                source = dict(
+                    kind="geometry_scan",
+                    direction=continuation,
+                    parameter=param_name,
+                    predecessor=prev_val,
+                    signature=run_signature(prev_run["config"]),
+                    layout=_scan_layout(prev_run["config"]),
+                )
+
             res = run_vqe(
                 molecule=molecule,
                 steps=steps,
@@ -1559,12 +1629,38 @@ def run_vqe_geometry_scan(
                 noisy=False,
                 plot=False,
                 seed=int(s),
+                initial_params=params0,
+                initialization_source=source,
+                energy_tol=energy_tol,
+                patience=patience,
                 force=force,
                 mapping=mapping,
                 unit=unit,
                 active_electrons=active_electrons,
                 active_orbitals=active_orbitals,
             )
+            if continuation != "independent":
+                if res["termination"]["reason"] == "numerical_failure":
+                    raise ValueError(f"Continuation failed at {val} for seed {s}")
+                predecessors[chain] = (val, res)
+                start = "seed" if previous is None else f"{param_name}={previous[0]:g}"
+                print(
+                    f"  {continuation}, seed {s}, start {start}, updates={res['steps']}"
+                )
+            if return_details:
+                details.append(
+                    dict(
+                        value=val,
+                        seed=s,
+                        direction=continuation,
+                        predecessor=source["predecessor"] if source else None,
+                        signature=run_signature(res["config"]),
+                        energy=res["energy"],
+                        energies=res["energies"],
+                        updates=res["steps"],
+                        termination=res["termination"]["reason"],
+                    )
+                )
             energies_for_val.append(res["energy"])
 
         mean_E = float(np.mean(energies_for_val))
@@ -1589,7 +1685,8 @@ def run_vqe_geometry_scan(
     plt.tight_layout()
 
     fname = build_filename(
-        topic=f"vqe_geometry_scan_{param_name}",
+        topic=f"vqe_geometry_scan_{param_name}"
+        + (f"_{continuation}" if continuation != "independent" else ""),
         ansatz=ansatz_name,
         optimizer=optimizer_name,
         multi_seed=True,
@@ -1602,7 +1699,7 @@ def run_vqe_geometry_scan(
         f"at {param_name}={params[min_idx]:.3f}"
     )
 
-    return results
+    return details if return_details else results
 
 
 # ================================================================

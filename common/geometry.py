@@ -19,6 +19,7 @@ def generate_geometry(name: str, param: float, *, unit: str = "angstrom"):
     Supported conventions:
         "H2_BOND"
         "H3+_BOND" (aliases: "H3PLUS_BOND", "H3_PLUS_BOND")
+        "N2_BOND"
         "LiH_BOND"
         "H2O_ANGLE"
     """
@@ -44,6 +45,12 @@ def generate_geometry(name: str, param: float, *, unit: str = "angstrom"):
             ],
             dtype=float,
         )
+
+    if up == "N2_BOND":
+        length = float(param)
+        if not np.isfinite(length) or length <= 0:
+            raise ValueError("N2 bond length must be positive and finite")
+        return ["N", "N"], np.array([[0, 0, 0], [0, 0, length]])
 
     if up == "LIH_BOND":
         p = float(param)
