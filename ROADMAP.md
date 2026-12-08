@@ -34,14 +34,10 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
 
 ## Priority 2: Molecular Properties
 
-- **Package observable.** Compute the signed LiH permanent dipole in debye,
-  with the positive axis pointing from Li to H. Return the active-electron,
-  frozen-core, and nuclear contributions alongside their sum.
-- **Two-bond-length benchmark.** At each of two LiH bond lengths, evaluate the
-  package observable on the exact ground state and compare it with an independent
-  full configuration interaction dipole in the same orbital space. Then evaluate
-  the saved VQE state at that geometry and report its dipole error against the
-  same reference.
+- `common.lih_dipole` reports the signed Li-to-H permanent dipole and its
+  active-electron, frozen-core, and nuclear contributions in debye. The
+  [two-distance benchmark](more_docs/common/molecule_registry.md#lih-permanent-dipole)
+  compares exact and saved VQE states with independent PySCF CASCI references.
 - As the rectangular H₄ and H₂ absorption studies need them, expose the
   spin-summed one-particle density matrix and transition dipoles. Document
   orbital order, encoding, and units, and check natural occupations and
@@ -67,10 +63,8 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
 
 ## Priority 2: Incremental Studio Workflow Expansion
 
-- **Saved LiH dipoles.** Once the two-bond-length benchmark validates the
-  observable, show the signed dipole and its three contributions in the run
-  detail and JSON export for compatible saved LiH VQE runs. Include the bond
-  length, active space, axis convention, and units in both places.
+- Compatible saved LiH VQE runs now include the signed dipole, contributions,
+  bond length, active space, axis, and units in Studio run detail and JSON export.
 - Extend the LiH bond-length and active-space controls to other molecular
   geometries. Enable recreation of Python and CLI runs when their inputs and
   Hamiltonian fingerprints can be verified.

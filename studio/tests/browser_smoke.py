@@ -353,6 +353,30 @@ def main():
                 page.locator(".card").first.get_by_role(
                     "button", name="View", exact=True
                 ).click()
+                expect(
+                    page.get_by_role("heading", name="LiH permanent dipole")
+                ).to_be_visible(timeout=120000)
+                with page.expect_download() as dipole_download:
+                    page.get_by_role("button", name="Export JSON").click()
+                dipole = json.loads(Path(dipole_download.value.path()).read_text())[
+                    "lih_dipole"
+                ]
+                assert dipole["axis"] == "Li to H" and dipole["unit"] == "debye"
+                assert dipole["total"] < 0 and dipole["active_electronic"] < 0
+                assert abs(dipole["frozen_core"] - 0.01029893) < 1e-6
+                assert abs(dipole["nuclear"] - 7.68512754) < 1e-6
+                assert (dipole["active_electrons"], dipole["active_orbitals"]) == (2, 2)
+                assert abs(dipole["bond_length_angstrom"] - 1.6) < 1e-10
+                assert (
+                    abs(
+                        dipole["total"]
+                        - sum(
+                            dipole[k]
+                            for k in ("active_electronic", "frozen_core", "nuclear")
+                        )
+                    )
+                    < 1e-10
+                )
                 page.locator("#detail-content").get_by_role(
                     "button", name="Re-run", exact=True
                 ).click()

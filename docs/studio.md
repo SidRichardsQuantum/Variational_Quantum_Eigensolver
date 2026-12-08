@@ -391,3 +391,13 @@ python -m pip --python .venv-studio/bin/python install playwright
 
 The check writes screenshots to `/tmp/vqe-studio-desktop.png` and
 `/tmp/vqe-studio-mobile.png` and uses a temporary scientific data directory.
+
+## Inspect a saved LiH dipole
+
+Open **View** on a completed noiseless LiH VQE run with a saved statevector.
+**LiH permanent dipole** shows the signed total and the active-electron,
+frozen-core and nuclear contributions in debye, alongside the bond length and
+active space. The positive axis runs from Li to H with Li at the origin.
+**Export JSON** includes these values under `lih_dipole`. Studio verifies the
+saved Hamiltonian against the reconstructed molecular orbitals before displaying
+the result.

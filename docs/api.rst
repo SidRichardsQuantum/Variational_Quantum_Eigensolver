@@ -58,6 +58,8 @@ geometry, active-space, and expert-mode resolution layer.
 .. autoclass:: common.ResolvedProblem
    :members:
 
+.. autofunction:: common.lih_dipole
+
 .. autofunction:: common.resolve_problem
 
 .. autofunction:: common.build_hamiltonian

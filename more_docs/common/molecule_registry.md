@@ -167,3 +167,24 @@ Hartree–Fock occupations reflect the registry multiplicity in the highest-weig
 spin projection, including triplets and quartets. The UCC/ADAPT excitation pools
 preserve that projection. This does not generally enforce an exact total-spin
 eigenstate; see [spin references](problem_resolution.md#spin-references).
+
+## LiH permanent dipole
+
+`common.lih_dipole(problem, state)` projects the permanent dipole onto the axis
+from Li to H, with the origin at Li. A negative value points toward Li.
+Supply a normalized statevector or density matrix in the resolved molecular
+Hamiltonian’s wire order and mapping. The result gives the active-electron,
+frozen-core and nuclear contributions and their sum in debye.
+
+The benchmark uses neutral LiH in STO-3G with two active electrons in two
+spatial orbitals. The independent PySCF CASCI reference uses its ground-state
+density including the frozen core. The VQE column uses the saved state after
+25 UCCSD/Adam updates with seed 0.
+
+| Bond length (Å) | Exact (D) | PySCF CASCI (D) | Saved VQE (D) | VQE − CASCI (D) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1.6 | −4.819855 | −4.819854 | −4.838930 | −0.019075 |
+| 2.4 | −4.604065 | −4.604064 | −4.503163 | +0.100900 |
+
+To reproduce the table from a source checkout with the package and PySCF
+installed, run `python notebooks/benchmarks/vqe/LiH/permanent_dipole.py`.

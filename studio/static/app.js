@@ -184,6 +184,17 @@ async function view(row, refresh = false) {
         ),
       );
     }
+    if (full.lih_dipole) {
+      const d = full.lih_dipole;
+      content.append(el("h3", "LiH permanent dipole"), metricList([
+        ["Signed dipole (D)", d.total], ["Active electrons (D)", d.active_electronic],
+        ["Frozen core (D)", d.frozen_core], ["Nuclei (D)", d.nuclear],
+        ["Positive axis", d.axis], ["Origin", d.origin], ["Bond length (Å)", d.bond_length_angstrom],
+        ["Active space", `${d.active_electrons} electrons, ${d.active_orbitals} spatial orbitals`],
+      ]));
+    } else if (full.lih_dipole_error) {
+      content.append(el("p", `LiH dipole unavailable: ${full.lih_dipole_error}`, "muted"));
+    }
     const live = el("div");
     live.id = "detail-progress";
     content.append(live);

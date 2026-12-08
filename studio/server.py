@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from . import excitation
 from .adapter import catalogue, json_bytes, preview
+from .dipole import saved_lih_dipole
 from .jobs import Jobs
 
 STATIC = Path(__file__).parent / "static"
@@ -104,6 +105,12 @@ def make_server(host="127.0.0.1", port=8000):
                     return
                 if row:
                     row["can_find_excitation"] = excitation.available(row)
+                    try:
+                        dipole = saved_lih_dipole(row)
+                        if dipole is not None:
+                            row["lih_dipole"] = dipole
+                    except (ValueError, TypeError, KeyError) as exc:
+                        row["lih_dipole_error"] = str(exc)
                 self.send(
                     200 if row else 404, json_bytes(row or {"error": "Run not found"})
                 )
