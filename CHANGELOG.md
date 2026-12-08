@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.36] - December 8, 2026
+
+- Add the signed LiH permanent dipole along the Li-to-H axis. Studio displays
+  and exports the active-electron, frozen-core, and nuclear contributions for
+  compatible saved VQE runs. A two-distance benchmark checks the exact-state
+  dipole against independent PySCF CASCI calculations.
+- Add forward and reverse geometry-scan continuation in Python and the VQE
+  CLI. Each seed carries its own parameters between geometries and records
+  the predecessor run. Independent starts remain the default.
+- Add an N₂ preset and a three-distance STO-3G CAS(6,6) benchmark comparing
+  independent and warm UCCD starts against exact sector energies.
+- Add transverse-field Ising chain and Hubbard dimer Hamiltonians, benchmarks,
+  and Studio controls for ground-state VQE.
+
 ## [0.3.35] - December 7, 2026
 
 - Add full-register and sector reference spectra, energy variance, and
