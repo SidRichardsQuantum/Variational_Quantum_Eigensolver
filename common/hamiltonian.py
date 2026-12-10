@@ -16,6 +16,7 @@ Design goals
 
 from __future__ import annotations
 
+from tempfile import TemporaryDirectory
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
@@ -103,7 +104,7 @@ def _normalise_static_key(name: str) -> str:
     s2 = s.replace("_", "").strip()
 
     # Common simple molecules
-    if up == "N2":
+    if up in {"OH", "N2", "H4_RECTANGLE"}:
         return up
     if s2.upper() == "H2":
         return "H2"
@@ -343,6 +344,10 @@ def build_molecular_hamiltonian(
             kwargs["active_orbitals"] = int(active_orbitals)
         if mapping_kw is not None:
             kwargs["mapping"] = mapping_kw
+        if method == "openfermion":
+            # PySCF writes a same-named intermediate for different molecules.
+            with TemporaryDirectory(prefix="vqe-qchem-") as directory:
+                return qchem.molecular_hamiltonian(outpath=directory, **kwargs)
         return qchem.molecular_hamiltonian(**kwargs)
 
     if force_openfermion:

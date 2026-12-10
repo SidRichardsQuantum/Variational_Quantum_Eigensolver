@@ -636,6 +636,29 @@ def test_qpe_source_validation_and_native_cache(method):
         adapter.execute(cfg)
 
 
+@pytest.mark.parametrize(
+    ("problem", "electrons", "qubits"),
+    [
+        ({"molecule": "He"}, 2, 2),
+        ({"molecule": "OH"}, 9, 12),
+        ({"molecule": "N2"}, 6, 12),
+        ({"molecule": "H2O"}, 10, 14),
+        ({"molecule": "H4_RECTANGLE", "aspect_ratio": 2.0}, 4, 8),
+        ({"molecule": "LiH", "active_electrons": 2, "active_orbitals": 2}, 2, 4),
+    ],
+)
+def test_register_preview(problem, electrons, qubits):
+    config = {"problem": problem}
+    preview = adapter.register_preview(config)
+    assert preview["active_electrons"] == electrons
+    assert preview["active_orbitals"] == qubits // 2
+    assert preview["num_qubits"] == qubits
+    if "aspect_ratio" in problem:
+        coords = adapter.to_kwargs(config)["coordinates"]
+        assert np.allclose(coords, preview["geometry"])
+        assert coords[2, 0] / coords[2, 1] == pytest.approx(problem["aspect_ratio"])
+
+
 @pytest.mark.parametrize("model", ["TFIM", "Hubbard dimer"])
 def test_model_vqe_artifact_and_cache(model):
     config = adapter.normalize({"problem": {"model": model}, "settings": {"steps": 1}})

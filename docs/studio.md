@@ -98,6 +98,7 @@ are available in history, re-run, and JSON export.
 
 **Preview problem** shows active electrons, spatial orbitals, and system qubits
 for any registry molecule before a run. QPE lists its ancillas separately.
+Select `H4_RECTANGLE` to vary width/height at a fixed area of 1 Å².
 
 For the LiH cross-method benchmark, enter a Li–H distance of 1.6 angstrom,
 two active electrons and two active spatial orbitals. **Preview problem**

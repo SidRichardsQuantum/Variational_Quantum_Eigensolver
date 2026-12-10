@@ -1672,7 +1672,9 @@ def run_vqe_geometry_scan(
     params, means, stds = zip(*results)
 
     plt.errorbar(params, means, yerr=stds, fmt="o-", capsize=4)
-    if str(param_name).strip().lower() == "angle":
+    if molecule.strip().upper() == "H4_RECTANGLE":
+        xlabel = "Aspect ratio (width/height)"
+    elif str(param_name).strip().lower() == "angle":
         xlabel = f"{param_name.capitalize()} (deg)"
     else:
         xlabel = f"{param_name.capitalize()} ({coordinate_unit_label(unit)})"

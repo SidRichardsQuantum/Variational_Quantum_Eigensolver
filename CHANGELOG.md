@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.37] - December 10, 2026
+
+- Add a neutral OH doublet preset and check its three-electron, three-orbital
+  ground energy against a PySCF CASCI reference. OpenFermion calculations
+  now isolate intermediate files in a temporary directory for each build.
+- Add a rectangular H₄ preset with a fixed area of 1 Å². Python and CLI
+  geometry scans vary the width-to-height ratio, and Studio exposes the same
+  control. A ratio of one gives a square.
+- Apply registry active-space defaults in Studio when the caller omits them,
+  so the N₂ preset uses the same six-electron, six-orbital space as in Python.
+
 ## [0.3.36] - December 8, 2026
 
 - Add the signed LiH permanent dipole along the Li-to-H axis. Studio displays

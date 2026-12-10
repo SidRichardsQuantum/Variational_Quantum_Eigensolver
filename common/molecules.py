@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .geometry import generate_geometry
+
 MOLECULES = {
     "H2": {
         "symbols": ["H", "H"],
@@ -380,6 +382,22 @@ MOLECULES = {
         "active_orbitals": 6,
         "symbols": ["N", "N"],
         "coordinates": np.array([[0, 0, 0], [0, 0, 1.09768]]),
+        "charge": 0,
+        "multiplicity": 1,
+        "basis": "STO-3G",
+        "unit": "angstrom",
+    },
+    "OH": {
+        "symbols": ["O", "H"],
+        "coordinates": np.array([[0, 0, 0], [0, 0, 0.96966]]),
+        "charge": 0,
+        "multiplicity": 2,
+        "basis": "STO-3G",
+        "unit": "angstrom",
+    },
+    "H4_RECTANGLE": {
+        "symbols": ["H"] * 4,
+        "coordinates": generate_geometry("H4_RECTANGLE", 1.0)[1],
         "charge": 0,
         "multiplicity": 1,
         "basis": "STO-3G",

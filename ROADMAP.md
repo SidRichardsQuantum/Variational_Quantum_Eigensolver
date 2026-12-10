@@ -31,6 +31,10 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
   of 200 shots on the frozen UCCSD state. The expanded-pool QSE regression
   checks the squared overlap with the first sector excitation across mappings.
   Use the full notebook runs to refresh the published tables and figures.
+- **H₂ excitation replay in the README Quickstart.** Show how to launch Studio
+  from a source checkout with `python -m studio` and open **Explore the H₂
+  excitation replay**. Ask readers to toggle **Include exchange operators** and
+  identify which exact energy level each operator pool recovers from the recorded runs.
 
 ## Priority 2: Molecular Properties
 

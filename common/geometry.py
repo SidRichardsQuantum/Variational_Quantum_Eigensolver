@@ -21,6 +21,7 @@ def generate_geometry(name: str, param: float, *, unit: str = "angstrom"):
         "H3+_BOND" (aliases: "H3PLUS_BOND", "H3_PLUS_BOND")
         "N2_BOND"
         "LiH_BOND"
+        "H4_RECTANGLE" (width/height at a fixed area of 1 Å²)
         "H2O_ANGLE"
     """
     s = str(name).strip()
@@ -55,6 +56,16 @@ def generate_geometry(name: str, param: float, *, unit: str = "angstrom"):
     if up == "LIH_BOND":
         p = float(param)
         return ["Li", "H"], np.array([[0.0, 0.0, 0.0], [0.0, 0.0, p]])
+
+    if up == "H4_RECTANGLE":
+        ratio = float(param)
+        if not np.isfinite(ratio) or ratio <= 0:
+            raise ValueError("H4_RECTANGLE aspect ratio must be positive and finite")
+        side = convert_length(1.0, from_unit="angstrom", to_unit=unit_norm)
+        width, height = side * np.sqrt(ratio), side / np.sqrt(ratio)
+        return ["H"] * 4, np.array(
+            [[0, 0, 0], [width, 0, 0], [width, height, 0], [0, height, 0]]
+        )
 
     if up == "H2O_ANGLE":
         # Angle given in degrees

@@ -851,7 +851,7 @@ def build_parser() -> argparse.ArgumentParser:
     special.add_argument(
         "--scan-geometry",
         type=str,
-        help="Parametric geometry: H2_BOND, LiH_BOND, N2_BOND, H2O_ANGLE",
+        help="Parametric geometry: H2_BOND, LiH_BOND, N2_BOND, H2O_ANGLE, H4_RECTANGLE",
     )
     special.add_argument(
         "--range",

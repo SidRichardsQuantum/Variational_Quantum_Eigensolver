@@ -55,6 +55,21 @@ def main():
                 expect(page.locator("#fields label")).to_have_count(10)
                 expect(page.locator('[name="settings.steps"]')).to_have_value("75")
                 expect(page.locator('[name="problem.basis"]')).to_have_value("sto-3g")
+                molecule = page.locator('[name="problem.molecule"]')
+                for name, counts in [
+                    ("He", "2 active electrons · 1 spatial orbital · 2 qubits"),
+                    ("OH", "9 active electrons · 6 spatial orbitals · 12 qubits"),
+                    (
+                        "H4_RECTANGLE",
+                        "4 active electrons · 4 spatial orbitals · 8 qubits",
+                    ),
+                ]:
+                    molecule.select_option(name)
+                    if name == "H4_RECTANGLE":
+                        page.get_by_label("Rectangle aspect ratio").fill("2")
+                    page.get_by_role("button", name="Preview problem").click()
+                    expect(page.locator("#preview-result")).to_contain_text(counts)
+                molecule.select_option("H2")
                 step_size = page.locator('[name="settings.stepsize"]')
                 optimizer = page.locator('[name="settings.optimizer"]')
                 expect(step_size).to_have_value("0.15")

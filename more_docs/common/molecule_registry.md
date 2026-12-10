@@ -23,10 +23,10 @@ Current registry names:
 | Family | Entries |
 | ------ | ------- |
 | Hydrogen atoms and ions | `H`, `H-` |
-| Hydrogen molecules and chains | `H2`, `H2+`, `H2-`, `H3`, `H3+`, `H4`, `H4+`, `H5+`, `H6` |
+| Hydrogen molecules and chains | `H2`, `H2+`, `H2-`, `H3`, `H3+`, `H4`, `H4_RECTANGLE`, `H4+`, `H5+`, `H6` |
 | Noble gas atoms and ions | `He`, `He+`, `Ne` |
 | Small atoms and cations | `Li`, `Li+`, `Be`, `Be+`, `B`, `B+`, `C`, `C+`, `N`, `N+`, `O`, `O+`, `F`, `F+` |
-| Small molecules | `He2`, `HeH+`, `LiH`, `BeH2`, `H2O`, `N2` |
+| Small molecules | `He2`, `HeH+`, `LiH`, `BeH2`, `H2O`, `OH`, `N2` |
 
 The registry stores coordinates in angstrom by default. Public APIs accept a
 `unit` argument so callers can request geometry handling in `angstrom` or

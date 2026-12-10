@@ -6,12 +6,20 @@
 <img src="https://img.shields.io/pypi/v/vqe-pennylane?style=flat-square" alt="PyPI Version">
 </a>
 
+<a href="https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/actions/workflows/package.yml">
+<img src="https://img.shields.io/github/actions/workflow/status/SidRichardsQuantum/Variational_Quantum_Eigensolver/package.yml?branch=main&amp;label=package%20checks&amp;style=flat-square" alt="Package checks">
+</a>
+
 <a href="https://pypi.org/project/vqe-pennylane/">
 <img src="https://img.shields.io/pypi/pyversions/vqe-pennylane?style=flat-square" alt="Python Versions">
 </a>
 
 <a href="https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/actions/workflows/tests.yml">
 <img src="https://img.shields.io/github/actions/workflow/status/SidRichardsQuantum/Variational_Quantum_Eigensolver/tests.yml?label=tests&style=flat-square" alt="Tests">
+</a>
+
+<a href="https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/actions/workflows/studio.yml">
+<img src="https://img.shields.io/github/actions/workflow/status/SidRichardsQuantum/Variational_Quantum_Eigensolver/studio.yml?branch=main&amp;label=Studio%20browser%20tests&amp;style=flat-square" alt="Studio browser tests">
 </a>
 
 <a href="https://sidrichardsquantum.github.io/Variational_Quantum_Eigensolver/">
@@ -286,13 +294,34 @@ Built-in registry molecules currently include:
 - `Li`, `Li+`, `LiH`
 - `Be`, `Be+`, `BeH2`
 - `B`, `B+`, `C`, `C+`, `N`, `N+`, `O`, `O+`, `F`, `F+`, `Ne`
-- `N2`, `H2O`
+- `N2`, `H2O`, `OH` (neutral doublet), and `H4_RECTANGLE` (square at the default aspect ratio)
 
 The neutral singlet `N2` preset uses the [NIST bond length](https://webbook.nist.gov/cgi/cbook.cgi?ID=C7727379&Mask=136F)
 of 1.09768 Å. Its package and Studio preset uses six active electrons in six
 spatial orbitals (12 qubits). Use `active_electrons=14, active_orbitals=10` in
 Python for the full STO-3G space. The [N₂ bond-stretch benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/N2/bond_stretch.py)
 compares VQE with active-space configuration interaction at three geometries.
+
+For a fixed-area H₄ scan, call `generate_geometry("H4_RECTANGLE", ratio)` from
+`common`. The ratio is width divided by height, the area is 1 Å², and a ratio
+of 1 gives a square. The separate `H4` preset is a linear chain.
+For example, `vqe --scan-geometry H4_RECTANGLE --range 0.8 1.25 3 --param-name ratio`
+runs a three-point aspect-ratio scan.
+
+The OH preset uses the [NIST equilibrium bond length](https://webbook.nist.gov/cgi/cbook.cgi?ID=C3352576&Mask=1000)
+of 0.96966 Å in STO-3G. A compact reference calculation uses three active
+electrons in three spatial orbitals (six qubits):
+
+```python
+from common import resolve_problem, reference_spectrum
+
+problem = resolve_problem(molecule="OH", active_electrons=3, active_orbitals=3)
+sector = reference_spectrum(problem, electrons=3, twice_ms=1)
+print(sector["energies_Ha"][0])  # approximately -74.362289 Ha
+```
+
+At this geometry, the Hartree–Fock preparation is 0.763 mHa above the
+active-space ground state. Both have ⟨S²⟩ = 0.75 (in units of ℏ²).
 
 If a target system is not in the registry, use explicit geometry inputs such as `symbols=...`, `coordinates=...`, `charge=...`, `multiplicity=...`, and `basis=...`.
 That keeps the run on the standard chemistry path and avoids expert mode unless you already have a prebuilt qubit Hamiltonian.
@@ -440,6 +469,10 @@ Variational_Quantum_Eigensolver/
 ```
 
 ## Testing
+
+<a href="https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/actions/workflows/lint.yml">
+<img src="https://img.shields.io/github/actions/workflow/status/SidRichardsQuantum/Variational_Quantum_Eigensolver/lint.yml?branch=main&amp;label=lint%20and%20types&amp;style=flat-square" alt="Lint and types">
+</a>
 
 The default pytest target is the fast development suite.
 Slow chemistry checks and selected subprocess CLI integration tests are marked separately.

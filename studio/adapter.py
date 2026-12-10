@@ -4,6 +4,7 @@ import inspect
 import json
 import math
 
+from common.geometry import generate_geometry
 from common.molecules import MOLECULES
 from common.persist import to_serializable
 from qite.core import run_qite
@@ -79,6 +80,16 @@ def catalogue():
                 "enum",
                 "Fermion-to-qubit encoding.",
                 values=["jordan_wigner", "parity", "bravyi_kitaev"],
+            ),
+            field(
+                "problem",
+                "aspect_ratio",
+                "Rectangle aspect ratio",
+                "number",
+                "Width divided by height at a fixed area of 1 Å².",
+                default=1.0,
+                for_molecule="H4_RECTANGLE",
+                exclusive_minimum=0,
             ),
         ]
         for name, label, kind, help_text, options in [
@@ -502,6 +513,14 @@ def problem_inputs(problem):
             basis="model",
         )
     inputs = dict(problem)
+    preset = MOLECULES[inputs["molecule"]]
+    for key in ("active_electrons", "active_orbitals"):
+        if key in preset:
+            inputs.setdefault(key, preset[key])
+    ratio = inputs.pop("aspect_ratio", None)
+    if ratio is not None:
+        symbols, coordinates = generate_geometry("H4_RECTANGLE", ratio)
+        inputs.update(symbols=symbols, coordinates=coordinates)
     length = inputs.pop("bond_length", None)
     if length is not None:
         inputs.update(symbols=["Li", "H"], coordinates=[[0, 0, 0], [0, 0, length]])
