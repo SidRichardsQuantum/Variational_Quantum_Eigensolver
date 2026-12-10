@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.38] - December 10, 2026
+
+- Add spin-summed one-particle density matrices and benchmark rectangular H₄
+  natural occupations against full configuration interaction.
+- Add Cartesian transition dipoles and validate bright and dark H₂ excitations
+  against PySCF oscillator strengths.
+- Track the H₂ singlet–triplet gap along a bond stretch and document the Studio
+  excitation replay in the Quickstart.
+
 ## [0.3.37] - December 10, 2026
 
 - Add a neutral OH doublet preset and check its three-electron, three-orbital

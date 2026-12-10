@@ -167,6 +167,24 @@ def test_curated_csv_artifacts_follow_expected_schemas() -> None:
         assert len(df) > 0
 
 
+def test_published_h2_gaps_require_two_spin_assignments() -> None:
+    scan = pd.read_csv(ARTIFACTS / "tables" / "h2_singlet_triplet_gap.csv")
+    assert len(scan) == 12
+    for _, group in scan.groupby("bond_A"):
+        assert set(group.method) == {"SSVQE", "QSE", "QSE + exchanges"}
+    accepted = (
+        (scan.singlet_weight >= 0.90)
+        & (scan.triplet_weight >= 0.90)
+        & (scan.singlet_index != scan.triplet_index)
+    )
+    assert accepted.equals(scan.assigned)
+    assert accepted.equals(scan.gap_mHa.notna())
+    assert accepted.equals(scan.method == "QSE + exchanges")
+    assigned = scan[accepted].sort_values("bond_A")
+    assert (assigned.gap_mHa - assigned.exact_gap_mHa).abs().max() < 1e-6
+    assert assigned.exact_gap_mHa.is_monotonic_decreasing
+
+
 def test_exporter_is_idempotent() -> None:
     env = os.environ.copy()
     env.setdefault("PYTHONUTF8", "1")

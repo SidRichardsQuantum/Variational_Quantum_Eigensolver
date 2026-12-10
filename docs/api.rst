@@ -58,6 +58,10 @@ geometry, active-space, and expert-mode resolution layer.
 .. autoclass:: common.ResolvedProblem
    :members:
 
+.. autofunction:: common.spin_summed_1rdm
+
+.. autofunction:: common.transition_dipole
+
 .. autofunction:: common.lih_dipole
 
 .. autofunction:: common.resolve_problem

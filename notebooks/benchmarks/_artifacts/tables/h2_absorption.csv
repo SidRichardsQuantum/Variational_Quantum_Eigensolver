@@ -1,0 +1,4 @@
+abs_mu_x_au,abs_mu_y_au,abs_mu_z_au,basis,bond_A,excitation_Ha,f,fci_excitation_Ha,fci_f,level,line,mapping,method,num_qubits,spin,system
+0.0,0.0,0.0,sto-3g,0.7414,0.6047911599623224,0.0,0.604791167774731,2.9548088413373164e-32,E1,dark,jordan_wigner,QSE + exchanges,4,triplet,H2
+0.0,0.0,1.1600731887044495,sto-3g,0.7414,0.9673687752341569,0.8679037908141383,0.9673687841977222,0.8679038005485277,E2,bright,jordan_wigner,QSE + exchanges,4,singlet,H2
+0.0,0.0,2.5414587101479924e-11,sto-3g,0.7414,1.6171062763582758,6.963272967542832e-22,1.6171062929051814,5.6142853347943265e-31,E3,dark,jordan_wigner,QSE + exchanges,4,singlet,H2

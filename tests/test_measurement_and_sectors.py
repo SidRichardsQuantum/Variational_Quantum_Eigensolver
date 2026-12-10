@@ -107,3 +107,29 @@ def test_spin_and_leakage(mapping):
         (np.outer(singlet, singlet) + np.outer(polarized, polarized)) / 2,
         (1.5, 0.25, 0.375, 0.5),
     )
+
+
+@pytest.mark.parametrize(
+    "mapping,closed,split",
+    [("jordan_wigner", 12, 6), ("parity", 8, 4), ("bravyi_kitaev", 8, 6)],
+)
+def test_spin_summed_1rdm(mapping, closed, split):
+    from common import spin_summed_1rdm
+
+    # Encoded determinants |1100> and |0110>. Moving the alpha electron
+    # past the occupied beta wire introduces a minus sign.
+    problem = resolve_problem(hamiltonian=qml.Z(0), num_qubits=4, mapping=mapping)
+    determinant = np.eye(16)[closed]
+    psi = (determinant + 1j * np.eye(16)[split]) / np.sqrt(2)
+    closed_shell = np.diag([2, 0])
+    coherent = np.array([[1.5, -0.5j], [0.5j, 0.5]])
+    mixture = (np.outer(psi, psi.conj()) + np.outer(determinant, determinant)) / 2
+    for state, expected in (
+        (determinant, closed_shell),
+        (psi, coherent),
+        (mixture, (coherent + closed_shell) / 2),
+    ):
+        gamma = spin_summed_1rdm(problem, state)
+        np.testing.assert_allclose(gamma, expected, atol=1e-12)
+        np.testing.assert_allclose(gamma, gamma.conj().T, atol=1e-12)
+        assert gamma.trace() == pytest.approx(2)

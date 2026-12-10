@@ -112,13 +112,9 @@ optimization work.
 
 ### H₂ singlet–triplet gap along a bond stretch
 
-Can the solvers follow the lowest singlet and triplet as their gap narrows?
-Extend the [excited-state identification benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
-with a bond-length scan. Compare SSVQE and QSE with its original and expanded
-operator pools. At each geometry, assign states using total spin and overlap
-with the exact spin-resolved eigenspaces at two electrons and zero spin
-projection. Plot the triplet-minus-singlet energy gap and flag geometries
-where either state fails a predeclared assignment threshold.
+The [excited-state identification benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
+now follows the gap from 0.7414 to 2.5 Å. Only QSE with both exchanges passed
+the 90% squared-overlap threshold for both spin states at every geometry.
 
 ### LiH dipole moment along a bond stretch
 
@@ -140,23 +136,17 @@ the solver's error in the separated-fragment limit.
 
 ### Natural orbital occupations in rectangular H₄
 
-Does VQE capture the change in electron correlation as a rectangle passes
-through a square? Vary the aspect ratio at fixed area on both sides of the
-square. In the same orbital space and singlet sector, compare VQE and FCI
-natural orbital occupations obtained by diagonalizing the spin-summed
-one-particle density matrix. Plot the sorted occupations and energy error
-against aspect ratio to identify geometries where energy agreement masks
-an inaccurate occupation pattern.
+The [completed H₄ study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H4/Natural_Occupations.ipynb) compares
+singlet pair-excitation VQE with independent STO-3G FCI at five aspect ratios.
+The energy error peaks at the square, while the largest occupation error occurs
+at the neighboring reciprocal rectangles (0.8 and 1.25).
 
 ### Bright and dark excitations in H₂
 
-Which assigned excited states carry electric-dipole absorption intensity?
-Extend the [excited-state identification benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
-with a transition-dipole observable. Compute ground-to-excited-state transition
-dipoles and compare oscillator strengths with FCI transition-density results
-in the same basis. Plot a stick spectrum with excitation energy on the
-horizontal axis and oscillator strength on the vertical axis. List dark states
-in the accompanying table so zero-intensity transitions remain identifiable.
+The [H₂ absorption study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
+compares all three ground-state transitions in STO-3G at 0.7414 Å with
+independent PySCF FCI transition densities. The E2 singlet carries the
+absorption intensity. The table includes the dark E1 triplet and E3 singlet.
 
 ## Future QPE Calibration Scope
 

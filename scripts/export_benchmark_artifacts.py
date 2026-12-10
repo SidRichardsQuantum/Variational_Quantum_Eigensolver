@@ -21,6 +21,24 @@ END = "<!-- benchmark-artifacts:end -->"
 
 FIGURE_SPECS = [
     {
+        "title": "Bright and Dark Excitations in H2",
+        "notebook": "vqe/H2/Excited_State_Identification.ipynb",
+        "cell": 16,
+        "target": FIGURES / "h2_absorption.png",
+    },
+    {
+        "title": "H2 Singlet–Triplet Gap Along a Bond Stretch",
+        "notebook": "vqe/H2/Excited_State_Identification.ipynb",
+        "cell": 12,
+        "target": FIGURES / "h2_singlet_triplet_gap.png",
+    },
+    {
+        "title": "Rectangular H4 Natural Occupations",
+        "notebook": "vqe/H4/Natural_Occupations.ipynb",
+        "cell": 3,
+        "target": FIGURES / "h4_natural_occupations.png",
+    },
+    {
         "title": "H2 Excited-State Overlaps",
         "notebook": "vqe/H2/Excited_State_Identification.ipynb",
         "cell": 7,
@@ -54,6 +72,24 @@ FIGURE_SPECS = [
 ]
 
 TABLE_SPECS = [
+    {
+        "title": "Bright and Dark Excitations in H2",
+        "notebook": "vqe/H2/Excited_State_Identification.ipynb",
+        "cell": 15,
+        "target": "h2_absorption",
+    },
+    {
+        "title": "H2 Singlet–Triplet Gap Along a Bond Stretch",
+        "notebook": "vqe/H2/Excited_State_Identification.ipynb",
+        "cell": 11,
+        "target": "h2_singlet_triplet_gap",
+    },
+    {
+        "title": "Rectangular H4 Natural Occupations",
+        "notebook": "vqe/H4/Natural_Occupations.ipynb",
+        "cell": 2,
+        "target": "h4_natural_occupations",
+    },
     {
         "title": "Paired Finite-Shot RMSE Differences",
         "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",

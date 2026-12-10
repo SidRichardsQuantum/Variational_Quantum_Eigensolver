@@ -62,6 +62,24 @@ generated section below.
 
 ## Curated Figures
 
+### Bright and Dark Excitations in H2
+
+Source notebook: `vqe/H2/Excited_State_Identification.ipynb`
+
+![Bright and Dark Excitations in H2](_artifacts/figures/h2_absorption.png)
+
+### H2 Singlet–Triplet Gap Along a Bond Stretch
+
+Source notebook: `vqe/H2/Excited_State_Identification.ipynb`
+
+![H2 Singlet–Triplet Gap Along a Bond Stretch](_artifacts/figures/h2_singlet_triplet_gap.png)
+
+### Rectangular H4 Natural Occupations
+
+Source notebook: `vqe/H4/Natural_Occupations.ipynb`
+
+![Rectangular H4 Natural Occupations](_artifacts/figures/h4_natural_occupations.png)
+
 ### H2 Excited-State Overlaps
 
 Source notebook: `vqe/H2/Excited_State_Identification.ipynb`
@@ -93,6 +111,53 @@ Source notebook: `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb`
 ![Low-Qubit VQE Benchmark](_artifacts/figures/low_qubit_vqe.png)
 
 ## Curated Tables
+
+### Bright and Dark Excitations in H2
+
+Source notebook: `vqe/H2/Excited_State_Identification.ipynb`
+
+CSV artifact: `_artifacts/tables/h2_absorption.csv`
+
+| level | spin | excitation_Ha | abs_mu_z_au | f | fci_f | line |
+| --- | --- | --- | --- | --- | --- | --- |
+| E1 | triplet | 0.604791 | 0.000000 | 0.000000 | 0.000000 | dark |
+| E2 | singlet | 0.967369 | 1.160073 | 0.867904 | 0.867904 | bright |
+| E3 | singlet | 1.617106 | 0.000000 | 0.000000 | 0.000000 | dark |
+
+### H2 Singlet–Triplet Gap Along a Bond Stretch
+
+Source notebook: `vqe/H2/Excited_State_Identification.ipynb`
+
+CSV artifact: `_artifacts/tables/h2_singlet_triplet_gap.csv`
+
+| bond_A | method | singlet_weight | triplet_weight | exact_gap_mHa | gap_mHa |
+| --- | --- | --- | --- | --- | --- |
+| 0.7414 | SSVQE | 0.99998 | 0.5 | 604.79116 | unassigned |
+| 0.7414 | QSE | 1.00000 | 0.0 | 604.79116 | unassigned |
+| 0.7414 | QSE + exchanges | 1.00000 | 1.0 | 604.79116 | 604.79116 |
+| 1.2000 | SSVQE | 0.99997 | 0.5 | 228.29740 | unassigned |
+| 1.2000 | QSE | 1.00000 | 0.0 | 228.29740 | unassigned |
+| 1.2000 | QSE + exchanges | 1.00000 | 1.0 | 228.29740 | 228.2974 |
+| 1.8000 | SSVQE | 1.00000 | 0.5 | 45.24205 | unassigned |
+| 1.8000 | QSE | 1.00000 | 0.0 | 45.24205 | unassigned |
+| 1.8000 | QSE + exchanges | 1.00000 | 1.0 | 45.24205 | 45.24205 |
+| 2.5000 | SSVQE | 0.99979 | 0.5 | 4.41583 | unassigned |
+| 2.5000 | QSE | 1.00000 | 0.0 | 4.41583 | unassigned |
+| 2.5000 | QSE + exchanges | 1.00000 | 1.0 | 4.41583 | 4.41583 |
+
+### Rectangular H4 Natural Occupations
+
+Source notebook: `vqe/H4/Natural_Occupations.ipynb`
+
+CSV artifact: `_artifacts/tables/h4_natural_occupations.csv`
+
+| ratio | fci_Ha | vqe_Ha | abs_error_mHa | max_occupation_error | converged |
+| --- | --- | --- | --- | --- | --- |
+| 0.500000 | -2.188775 | -2.163048 | 25.726844 | 0.019514 | True |
+| 0.800000 | -2.010886 | -1.966429 | 44.457195 | 0.074453 | True |
+| 1.000000 | -1.915107 | -1.841795 | 73.311824 | 0.049808 | True |
+| 1.250000 | -2.010886 | -1.966429 | 44.457195 | 0.074453 | True |
+| 2.000000 | -2.188775 | -2.163048 | 25.726844 | 0.019514 | True |
 
 ### Paired Finite-Shot RMSE Differences
 

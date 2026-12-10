@@ -31,10 +31,8 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
   of 200 shots on the frozen UCCSD state. The expanded-pool QSE regression
   checks the squared overlap with the first sector excitation across mappings.
   Use the full notebook runs to refresh the published tables and figures.
-- **H₂ excitation replay in the README Quickstart.** Show how to launch Studio
-  from a source checkout with `python -m studio` and open **Explore the H₂
-  excitation replay**. Ask readers to toggle **Include exchange operators** and
-  identify which exact energy level each operator pool recovers from the recorded runs.
+- The [README Quickstart](README.md#replay-the-h₂-excitation-in-studio) walks
+  through toggling the QSE exchange operators in the recorded H₂ Studio replay.
 
 ## Priority 2: Molecular Properties
 
@@ -42,10 +40,12 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
   active-electron, frozen-core, and nuclear contributions in debye. The
   [two-distance benchmark](more_docs/common/molecule_registry.md#lih-permanent-dipole)
   compares exact and saved VQE states with independent PySCF CASCI references.
-- As the rectangular H₄ and H₂ absorption studies need them, expose the
-  spin-summed one-particle density matrix and transition dipoles. Document
-  orbital order, encoding, and units, and check natural occupations and
-  oscillator strengths against full configuration interaction.
+- `common.spin_summed_1rdm` exposes the active spatial-orbital density matrix.
+  The [rectangular H₄ benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H4/Natural_Occupations.ipynb)
+  checks its natural occupations against independent PySCF full CI.
+- `common.transition_dipole` returns Cartesian transition moments in atomic
+  units. The H₂ absorption benchmark compares expanded-QSE oscillator strengths
+  with independent PySCF full-CI transition densities.
 
 ## Priority 2: Complete Existing Solver Workflows
 

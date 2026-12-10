@@ -18,10 +18,11 @@ committed.
 | Non-molecule model Hamiltonians | 3 | Does expert-mode Hamiltonian input work beyond chemistry? |
 | QPE calibration and noise | 3 | How sensitive is QPE to ancilla count, evolution time, shots, and noise? |
 | VQE H2 benchmark studies | 12 | How do ansatzes, mappings, noisy channels, and excited-state solvers behave on H2? |
+| [VQE H₄ natural occupations](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H4/Natural_Occupations.ipynb) | 1 | How closely does a singlet pair-excitation circuit reproduce FCI occupations near the square? |
 | VQE H3+ benchmark studies | 2 | How do ansatzes behave on a larger hydrogen ion panel? |
 | QITE / QRTE dynamics | 1 | How does projected real-time evolution compare with exact evolution on H2? |
 
-Total benchmark notebooks: **33**.
+Total benchmark notebooks: **34**.
 
 ## Method Selection Notes
 

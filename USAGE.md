@@ -994,6 +994,38 @@ cover the entire state. Only the sector weight depends on the selected electron
 number and spin projection. Supply a normalized statevector or density matrix
 in encoded wire order with alternating alpha and beta orbitals before encoding.
 
+For molecular states, `spin_summed_1rdm(problem, state)` returns the Hermitian
+spatial-orbital matrix with entries `gamma[p, q] = sum_s <a†(p,s) a(q,s)>`.
+Rows and columns follow active spatial-orbital order. Wires `2*p` and `2*p+1`
+represent alpha and beta before the Jordan–Wigner, parity, or Bravyi–Kitaev
+encoding. The trace is the expected active-electron count. Each eigenvalue
+is an occupation between zero and two electrons.
+
+```python
+from common import spin_summed_1rdm
+
+gamma = spin_summed_1rdm(problem, psi)
+natural_occupations = np.linalg.eigvalsh(gamma)[::-1]
+```
+
+For electric-dipole absorption, pass orthogonal, normalized pure states in the
+same closed-shell PennyLane molecular orbital basis used to build the resolved
+Hamiltonian. Either state can be an excited singlet or triplet. The initial and
+final vectors use the problem's qubit mapping, with adjacent alpha and beta
+spin orbitals for each active spatial orbital before encoding. Components of
+`<final|μ|initial>` follow the input geometry's x, y, z axes and use atomic
+units (elementary charge times bohr). Their signs and complex phases depend on
+the eigenvector phases. For a positive energy gap in hartree, multiply their squared
+norm by two-thirds of the gap to obtain the dimensionless oscillator strength.
+
+```python
+from common import transition_dipole
+
+energies, vectors = sector["energies_Ha"], sector["eigenvectors"]
+mu = transition_dipole(problem, vectors[:, 0], vectors[:, 2])
+oscillator_strength = (2 / 3) * (energies[2] - energies[0]) * np.vdot(mu, mu).real
+```
+
 Pass a noiseless VQE or VarQITE result, including the `result` object of a saved
 JSON record. QPE validates the Hamiltonian fingerprint, mapping, register size
 and state normalization before loading the state on system wires in ascending

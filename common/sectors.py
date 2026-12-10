@@ -149,3 +149,44 @@ def state_diagnostics(state, num_qubits, *, mapping, electrons, twice_ms):
         "spin_squared": float(prob @ (spin * (spin + 1)) + raised_norm),
         "sector_weight": float(prob[sector].sum()),
     }
+
+
+def spin_summed_1rdm(problem, state):
+    """Return the active spatial-orbital one-particle density matrix.
+
+    Entry (p, q) is the sum over spins of <a†_{p,s} a_{q,s}>. Spatial
+    orbitals follow the resolved register order, with adjacent alpha and beta
+    wires before encoding. Supply a normalized statevector or density matrix
+    in the problem's mapped wire order. The trace counts active electrons and
+    the eigenvalues are natural occupations (electrons per spatial orbital).
+    """
+    import pennylane as qml
+
+    n = problem.num_qubits
+    if n < 2 or n % 2:
+        raise ValueError("Expected paired alpha and beta spin orbitals")
+    state = _validated_state(state, 2**n)
+
+    def annihilator(wire):
+        fermion = qml.FermiA(wire)
+        if problem.mapping == "jordan_wigner":
+            op = qml.jordan_wigner(fermion)
+        elif problem.mapping == "parity":
+            op = qml.parity_transform(fermion, n)
+        elif problem.mapping == "bravyi_kitaev":
+            op = qml.bravyi_kitaev(fermion, n)
+        else:
+            raise ValueError(f"Unsupported fermion mapping: {problem.mapping}")
+        return op.sparse_matrix(wire_order=range(n)).tocsr()
+
+    gamma = np.zeros((n // 2, n // 2), dtype=complex)
+    for spin in (0, 1):
+        ops = [annihilator(wire) for wire in range(spin, n, 2)]
+        if state.ndim == 1:
+            removed = np.stack([op @ state for op in ops])
+            gamma += removed.conj() @ removed.T
+        else:
+            for p, left in enumerate(ops):
+                for q, right in enumerate(ops):
+                    gamma[p, q] += (left.conj().T @ right).multiply(state.T).sum()
+    return gamma
