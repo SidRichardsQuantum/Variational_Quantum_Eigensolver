@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.39] - December 13, 2026
+
+- Add VarQRTE trajectory replay for observable expectations and fidelity on
+  the recorded time grid.
+- Benchmark LiH orbital selection against all-electron FCI along a bond stretch.
+- Measure H₂ equilibrium bond-length precision at fixed shot budgets.
+
 ## [0.3.38] - December 10, 2026
 
 - Add spin-summed one-particle density matrices and benchmark rectangular H₄
