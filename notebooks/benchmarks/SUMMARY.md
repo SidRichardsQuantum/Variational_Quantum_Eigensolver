@@ -19,10 +19,11 @@ committed.
 | QPE calibration and noise | 3 | How sensitive is QPE to ancilla count, evolution time, shots, and noise? |
 | VQE H2 benchmark studies | 12 | How do ansatzes, mappings, noisy channels, and excited-state solvers behave on H2? |
 | [VQE H₄ natural occupations](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H4/Natural_Occupations.ipynb) | 1 | How closely does a singlet pair-excitation circuit reproduce FCI occupations near the square? |
+| [VQE LiH active-space stretch](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/LiH/Active_Space_Stretch.ipynb) | 1 | How do the energy and signed dipole errors change with register size along the bond stretch? |
 | VQE H3+ benchmark studies | 2 | How do ansatzes behave on a larger hydrogen ion panel? |
 | QITE / QRTE dynamics | 1 | How does projected real-time evolution compare with exact evolution on H2? |
 
-Total benchmark notebooks: **34**.
+Total benchmark notebooks: **35**.
 
 ## Method Selection Notes
 
@@ -78,6 +79,7 @@ Total benchmark notebooks: **34**.
 
 ### VQE
 
+- `vqe/LiH/Active_Space_Stretch.ipynb`
 - `vqe/H2/Ansatz_Comparison.ipynb`
 - [Finite-shot VQE measurement precision](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb)
 - [Excited-state identification by sector and overlap](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)

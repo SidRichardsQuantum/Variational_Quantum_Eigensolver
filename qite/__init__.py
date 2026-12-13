@@ -28,6 +28,8 @@ _EXPORTS: LazyExports = {
     # Core workflow
     "run_qite": ("qite.core", "run_qite"),
     "run_qrte": ("qite.core", "run_qrte"),
+    "StateTrajectory": ("qite.trajectory", "StateTrajectory"),
+    "reconstruct_trajectory": ("qite.trajectory", "reconstruct_trajectory"),
     # Hamiltonian
     "build_hamiltonian": ("qite.hamiltonian", "build_hamiltonian"),
     # Engine utilities (advanced / notebooks)

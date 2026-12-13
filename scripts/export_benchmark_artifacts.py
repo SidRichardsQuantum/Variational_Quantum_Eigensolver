@@ -21,6 +21,12 @@ END = "<!-- benchmark-artifacts:end -->"
 
 FIGURE_SPECS = [
     {
+        "title": "LiH Energy and Dipole Errors Along a Bond Stretch",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 4,
+        "target": FIGURES / "lih_active_space_stretch.png",
+    },
+    {
         "title": "Bright and Dark Excitations in H2",
         "notebook": "vqe/H2/Excited_State_Identification.ipynb",
         "cell": 16,
@@ -72,6 +78,42 @@ FIGURE_SPECS = [
 ]
 
 TABLE_SPECS = [
+    {
+        "title": "H2 Equilibrium Bond Length at a Fixed Scan Budget",
+        "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
+        "cell": 12,
+        "target": "h2_equilibrium_bond",
+    },
+    {
+        "title": "LiH Frozen-Core Limit and Per-Geometry Orbital Selections",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 7,
+        "target": "lih_orbital_selections",
+    },
+    {
+        "title": "LiH Fixed Orbital Selections Across the Stretch",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 8,
+        "target": "lih_orbital_ranking",
+    },
+    {
+        "title": "LiH VQE With the Selected Virtual Orbitals",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 10,
+        "target": "lih_selected_vqe",
+    },
+    {
+        "title": "LiH Worst Errors by Register Size",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 3,
+        "target": "lih_active_space_summary",
+    },
+    {
+        "title": "LiH Energy and Signed Dipole by Geometry",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 2,
+        "target": "lih_active_space_stretch",
+    },
     {
         "title": "Bright and Dark Excitations in H2",
         "notebook": "vqe/H2/Excited_State_Identification.ipynb",

@@ -11,6 +11,7 @@ artifacts and should not be treated as published benchmark data.
 | --- | --- | --- |
 | Which method should I use on H2? | `comparisons/H2/Cross_Method_Comparison.ipynb` | Cross-method energy, error, runtime, and cache diagnostics. |
 | How reproducible are H2 runs? | `comparisons/H2/Reproducibility_Benchmark.ipynb` | Seed spread, noisy/noiseless variation, and cache timing. |
+| How many qubits does a LiH bond stretch need? | `vqe/LiH/Active_Space_Stretch.ipynb` | Frozen-core limit, all fixed virtual-orbital selections, and VQE energy and signed dipole for the smallest passing register. |
 | Which method should I use on LiH? | `comparisons/LiH/Cross_Method_Comparison.ipynb` | Active-space LiH VQE, VarQITE, and QPE comparison. |
 | How reproducible are LiH runs? | `comparisons/LiH/Reproducibility_Benchmark.ipynb` | Per-seed spread, noisy/noiseless variation, and cache timing. |
 | Are QPE defaults adequate for H2? | `qpe/H2/Calibration_Decision_Map.ipynb` | Ranked QPE configurations, branch diagnostics, and default-adequacy checks. |
@@ -25,6 +26,7 @@ artifacts and should not be treated as published benchmark data.
 | How do XXZ chains behave? | `non_molecule/Heisenberg_Chain_Benchmark.ipynb` | Heisenberg-chain anisotropy sweep. |
 | How do SSH chains behave? | `non_molecule/SSH_Chain_Benchmark.ipynb` | SSH dimerization sweep. |
 | How does VarQRTE compare with exact evolution? | `qite/H2/Exact_QRTE_Benchmark.ipynb` | Real-time evolution comparison against exact dynamics. |
+| How precisely can finite-shot VQE locate the H₂ bond minimum? | `vqe/H2/Finite_Shot_VQE.ipynb` | Fitted equilibrium distance, seed-to-seed spread, and fraction of scans missing an interior minimum. |
 | Which VQE ansatz works for H2? | `vqe/H2/Ansatz_Comparison.ipynb` | Ansatz convergence comparison. |
 | Which mapping works for H2? | `vqe/H2/Mapping_Comparison.ipynb` | Mapping comparison plot and table. |
 | How robust is VQE under noise? | `vqe/H2/Noise_Robustness_Benchmark.ipynb` | Cross-channel noise sensitivity ranking. |
@@ -61,6 +63,12 @@ generated section below.
 <!-- benchmark-artifacts:start -->
 
 ## Curated Figures
+
+### LiH Energy and Dipole Errors Along a Bond Stretch
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+![LiH Energy and Dipole Errors Along a Bond Stretch](_artifacts/figures/lih_active_space_stretch.png)
 
 ### Bright and Dark Excitations in H2
 
@@ -111,6 +119,107 @@ Source notebook: `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb`
 ![Low-Qubit VQE Benchmark](_artifacts/figures/low_qubit_vqe.png)
 
 ## Curated Tables
+
+### H2 Equilibrium Bond Length at a Fixed Scan Budget
+
+Source notebook: `vqe/H2/Finite_Shot_VQE.ipynb`
+
+CSV artifact: `_artifacts/tables/h2_equilibrium_bond.csv`
+
+| method | scan_shots | valid | failed_fraction | mean_bond_A | sd_bond_A |
+| --- | --- | --- | --- | --- | --- |
+| QWC groups | 7000 | 126 | 0.370 | 0.7343 | 0.0288 |
+| QWC groups | 70000 | 190 | 0.050 | 0.7410 | 0.0200 |
+| Term by term | 7000 | 120 | 0.400 | 0.7354 | 0.0308 |
+| Term by term | 70000 | 185 | 0.075 | 0.7412 | 0.0221 |
+
+### LiH Frozen-Core Limit and Per-Geometry Orbital Selections
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+CSV artifact: `_artifacts/tables/lih_orbital_selections.csv`
+
+| bond_A | fci_Ha | casci_Ha | error_mHa | fci_D | casci_D | error_D |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.2 | -7.85243 | -7.85216 | 0.269593 | -4.67673 | -4.67866 | -0.00192394 |
+| 1.6 | -7.88232 | -7.8821 | 0.227779 | -4.61942 | -4.62102 | -0.0016076 |
+| 2 | -7.86109 | -7.86083 | 0.259514 | -4.4776 | -4.4812 | -0.00359704 |
+| 2.4 | -7.83063 | -7.83034 | 0.288672 | -3.90349 | -3.91208 | -0.00859152 |
+| 3 | -7.79884 | -7.7985 | 0.338937 | -1.97155 | -1.98649 | -0.0149358 |
+
+### LiH Fixed Orbital Selections Across the Stretch
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+CSV artifact: `_artifacts/tables/lih_orbital_ranking.csv`
+
+| selection | num_qubits | worst_energy_mHa | energy_bond_A | worst_abs_dipole_D | dipole_bond_A | passes |
+| --- | --- | --- | --- | --- | --- | --- |
+| sigma_high | 4 | 53.261 | 3 | 2.13372 | 3 | False |
+| sigma_low | 4 | 72.415 | 3 | 1.05816 | 3 | False |
+| pi_x | 4 | 87.1453 | 3 | 3.11523 | 3 | False |
+| pi_y | 4 | 87.1453 | 3 | 3.11523 | 3 | False |
+| sigma_low+sigma_high | 6 | 1.73248 | 1.2 | 0.0499785 | 2 | False |
+| sigma_high+pi_x | 6 | 52.722 | 3 | 2.11015 | 3 | False |
+| sigma_high+pi_y | 6 | 52.722 | 3 | 2.11015 | 3 | False |
+| sigma_low+pi_x | 6 | 71.7502 | 3 | 1.12577 | 3 | False |
+| sigma_low+pi_y | 6 | 71.7502 | 3 | 1.12577 | 3 | False |
+| pi_x+pi_y | 6 | 86.3314 | 3 | 3.08828 | 3 | False |
+| sigma_low+sigma_high+pi_x | 8 | 0.989285 | 1.2 | 0.027016 | 2.4 | True |
+| sigma_low+sigma_high+pi_y | 8 | 0.989285 | 1.2 | 0.027016 | 2.4 | True |
+| sigma_high+pi_x+pi_y | 8 | 52.2112 | 3 | 2.08867 | 3 | False |
+| sigma_low+pi_x+pi_y | 8 | 71.11 | 3 | 1.18997 | 3 | False |
+| sigma_low+sigma_high+pi_x+pi_y | 10 | 0.338937 | 3 | 0.0149358 | 3 | True |
+
+### LiH VQE With the Selected Virtual Orbitals
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+CSV artifact: `_artifacts/tables/lih_selected_vqe.csv`
+
+| bond_A | num_qubits | solver_mHa | total_mHa | fci_D | vqe_D | total_D | converged |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.2 | 8 | 2.75335e-11 | 0.989285 | -4.67673 | -4.6984 | -0.0216697 | True |
+| 1.6 | 8 | 3.01981e-11 | 0.732341 | -4.61942 | -4.64358 | -0.0241629 | True |
+| 2 | 8 | 2.13163e-11 | 0.592225 | -4.4776 | -4.50403 | -0.0264212 | True |
+| 2.4 | 8 | 1.33227e-11 | 0.488883 | -3.90349 | -3.93051 | -0.0270156 | True |
+| 3 | 8 | 2.4869e-11 | 0.408424 | -1.97155 | -1.99312 | -0.02157 | True |
+
+### LiH Worst Errors by Register Size
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+CSV artifact: `_artifacts/tables/lih_active_space_summary.csv`
+
+| num_qubits | worst_energy_mHa | energy_bond_A | worst_abs_dipole_D | dipole_bond_A | converged_fits | passes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 | 72.415 | 3 | 1.05815 | 3 | 5 | False |
+| 6 | 71.7501 | 3 | 1.12578 | 3 | 5 | False |
+| 8 | 71.11 | 3 | 1.18996 | 3 | 5 | False |
+
+### LiH Energy and Signed Dipole by Geometry
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+CSV artifact: `_artifacts/tables/lih_active_space_stretch.csv`
+
+| bond_A | num_qubits | solver_mHa | truncation_mHa | total_mHa | fci_D | casci_D | vqe_D | total_D |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.2 | 4 | 8.88178e-13 | 16.664 | 16.664 | -4.67673 | -4.79601 | -4.79601 | -0.119274 |
+| 1.2 | 6 | 5.32907e-12 | 15.6944 | 15.6944 | -4.67673 | -4.77219 | -4.77219 | -0.0954552 |
+| 1.2 | 8 | 2.22045e-11 | 14.7597 | 14.7597 | -4.67673 | -4.7493 | -4.7493 | -0.0725705 |
+| 1.6 | 4 | 5.32907e-12 | 20.1955 | 20.1955 | -4.61942 | -4.81985 | -4.81985 | -0.200439 |
+| 1.6 | 6 | 1.77636e-12 | 19.405 | 19.405 | -4.61942 | -4.79001 | -4.79001 | -0.170591 |
+| 1.6 | 8 | 1.5099e-11 | 18.6428 | 18.6427 | -4.61942 | -4.76137 | -4.76137 | -0.141953 |
+| 2 | 4 | 8.88178e-13 | 29.5541 | 29.5541 | -4.4776 | -4.86636 | -4.86636 | -0.388758 |
+| 2 | 6 | 2.66454e-12 | 28.8658 | 28.8658 | -4.4776 | -4.82468 | -4.82468 | -0.347071 |
+| 2 | 8 | 6.21725e-12 | 28.2018 | 28.2017 | -4.4776 | -4.78464 | -4.78464 | -0.307037 |
+| 2.4 | 4 | 1.77636e-12 | 45.318 | 45.318 | -3.90349 | -4.60406 | -4.60406 | -0.700575 |
+| 2.4 | 6 | 8.88178e-13 | 44.6587 | 44.6587 | -3.90349 | -4.53958 | -4.53958 | -0.636086 |
+| 2.4 | 8 | 1.33227e-11 | 44.0224 | 44.0224 | -3.90349 | -4.47775 | -4.47776 | -0.574266 |
+| 3 | 4 | 8.88178e-13 | 72.415 | 72.415 | -1.97155 | -0.913394 | -0.913397 | 1.05815 |
+| 3 | 6 | 2.30926e-11 | 71.7502 | 71.7501 | -1.97155 | -0.845777 | -0.845775 | 1.12578 |
+| 3 | 8 | 8.88178e-13 | 71.11 | 71.11 | -1.97155 | -0.781585 | -0.781589 | 1.18996 |
 
 ### Bright and Dark Excitations in H2
 

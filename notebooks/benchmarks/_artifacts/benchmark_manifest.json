@@ -2,6 +2,11 @@
   "description": "Curated benchmark artifacts exported from saved benchmark notebook outputs. Raw results/ and images/ files are local caches, not this published evidence set.",
   "figures": [
     {
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "path": "_artifacts/figures/lih_active_space_stretch.png",
+      "title": "LiH Energy and Dipole Errors Along a Bond Stretch"
+    },
+    {
       "notebook": "vqe/H2/Excited_State_Identification.ipynb",
       "path": "_artifacts/figures/h2_absorption.png",
       "title": "Bright and Dark Excitations in H2"
@@ -44,6 +49,42 @@
   ],
   "schema_version": 1,
   "tables": [
+    {
+      "csv": "_artifacts/tables/h2_equilibrium_bond.csv",
+      "md": "_artifacts/tables/h2_equilibrium_bond.md",
+      "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
+      "title": "H2 Equilibrium Bond Length at a Fixed Scan Budget"
+    },
+    {
+      "csv": "_artifacts/tables/lih_orbital_selections.csv",
+      "md": "_artifacts/tables/lih_orbital_selections.md",
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "title": "LiH Frozen-Core Limit and Per-Geometry Orbital Selections"
+    },
+    {
+      "csv": "_artifacts/tables/lih_orbital_ranking.csv",
+      "md": "_artifacts/tables/lih_orbital_ranking.md",
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "title": "LiH Fixed Orbital Selections Across the Stretch"
+    },
+    {
+      "csv": "_artifacts/tables/lih_selected_vqe.csv",
+      "md": "_artifacts/tables/lih_selected_vqe.md",
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "title": "LiH VQE With the Selected Virtual Orbitals"
+    },
+    {
+      "csv": "_artifacts/tables/lih_active_space_summary.csv",
+      "md": "_artifacts/tables/lih_active_space_summary.md",
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "title": "LiH Worst Errors by Register Size"
+    },
+    {
+      "csv": "_artifacts/tables/lih_active_space_stretch.csv",
+      "md": "_artifacts/tables/lih_active_space_stretch.md",
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "title": "LiH Energy and Signed Dipole by Geometry"
+    },
     {
       "csv": "_artifacts/tables/h2_absorption.csv",
       "md": "_artifacts/tables/h2_absorption.md",
