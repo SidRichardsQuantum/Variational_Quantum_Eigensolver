@@ -1,0 +1,17 @@
+| selection | num_qubits | worst_energy_mHa | energy_bond_A | worst_abs_dipole_D | dipole_bond_A | passes |
+| --- | --- | --- | --- | --- | --- | --- |
+| sigma_high | 4 | 53.261 | 3 | 2.13372 | 3 | False |
+| sigma_low | 4 | 72.415 | 3 | 1.05816 | 3 | False |
+| pi_x | 4 | 87.1453 | 3 | 3.11523 | 3 | False |
+| pi_y | 4 | 87.1453 | 3 | 3.11523 | 3 | False |
+| sigma_low+sigma_high | 6 | 1.73248 | 1.2 | 0.0499785 | 2 | False |
+| sigma_high+pi_x | 6 | 52.722 | 3 | 2.11015 | 3 | False |
+| sigma_high+pi_y | 6 | 52.722 | 3 | 2.11015 | 3 | False |
+| sigma_low+pi_x | 6 | 71.7502 | 3 | 1.12577 | 3 | False |
+| sigma_low+pi_y | 6 | 71.7502 | 3 | 1.12577 | 3 | False |
+| pi_x+pi_y | 6 | 86.3314 | 3 | 3.08828 | 3 | False |
+| sigma_low+sigma_high+pi_x | 8 | 0.989285 | 1.2 | 0.027016 | 2.4 | True |
+| sigma_low+sigma_high+pi_y | 8 | 0.989285 | 1.2 | 0.027016 | 2.4 | True |
+| sigma_high+pi_x+pi_y | 8 | 52.2112 | 3 | 2.08867 | 3 | False |
+| sigma_low+pi_x+pi_y | 8 | 71.11 | 3 | 1.18997 | 3 | False |
+| sigma_low+sigma_high+pi_x+pi_y | 10 | 0.338937 | 3 | 0.0149358 | 3 | True |

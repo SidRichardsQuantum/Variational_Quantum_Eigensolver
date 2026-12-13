@@ -80,25 +80,23 @@ for the LiH dipole, H₄ natural occupations, and H₂ absorption studies.
 
 ### LiH active-space error along a bond stretch
 
-How small an active space reproduces the LiH energy curve within a declared
-tolerance? At each bond length, keep two active electrons and compare two,
-three, and four active spatial orbitals in the same basis. Record the orbital
-selection and include the frozen-core and nuclear energy contributions consistently.
-Plot VQE error against the exact ground energy of each active space, then plot
-the active-space reference error against full-orbital full configuration interaction
-in the same physical sector. Report the smallest register meeting the total
-error target over the entire scan.
+The [LiH stretch benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/LiH/Active_Space_Stretch.ipynb) compares two active electrons in two,
+three and four consecutive canonical spatial orbitals against all-electron STO-3G FCI.
+None met the 1.6 mHa target across the five sampled distances from 1.2 to 3.0 Å.
+At 3.0 Å even eight qubits missed by 71.110 mHa. The exact active-space
+energies locate the discrepancy in orbital truncation. With all five non-core
+orbitals retained, freezing the core costs at most 0.339 mHa. Testing all 14
+smaller virtual-orbital subsets identifies an eight-qubit space with both
+axial virtuals and one transverse virtual that meets the target across the grid.
 
 ### H₂ equilibrium bond length at a fixed measurement budget
 
-How precisely can sampled VQE energies locate the bond minimum? Extend the
-[finite-shot benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb) by freezing
-one optimized state per geometry near equilibrium. Compare grouped and
-individual measurements with the same total shots across the scan. Fit the
-same local quadratic to the exact, analytic VQE, and sampled energy curves.
-Check grid sensitivity against a finer exact scan. Report the fitted bond
-length in ångströms, its spread across seeds, and the fraction of fits with
-no minimum inside the sampled interval.
+The [finite-shot benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Finite_Shot_VQE.ipynb)
+fits seven frozen-state energies per scan. At 70,000 total shots, grouped
+measurements gave a 0.0200 Å standard deviation among successful fits, with
+5% missing an interior minimum. Individual measurements gave 0.0221 Å and
+7.5%, respectively (200 repetitions per strategy). Refining the exact grid
+shifted the fitted minimum by 0.0012 Å.
 
 ### ADAPT-VQE versus fixed UCCSD on stretched H₄
 
@@ -118,12 +116,12 @@ the 90% squared-overlap threshold for both spin states at every geometry.
 
 ### LiH dipole moment along a bond stretch
 
-Does the smallest active space that meets the LiH energy target also reproduce
-the molecular dipole? Reuse the bond geometries and optimized states from the
-LiH active-space study. Define the positive axis from Li to H and include
-electronic, frozen-core, and nuclear contributions consistently. Compare signed
-dipoles with full configuration interaction (FCI) in each active space and in
-the full orbital space. Plot dipole error in debye alongside energy error.
+The [same LiH stretch study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/LiH/Active_Space_Stretch.ipynb) evaluates the signed dipole on each
+optimized state. For consecutive canonical orbitals, increasing from four to eight qubits reduced the dipole error
+through 2.4 Å. At 3.0 Å the absolute error grew from 1.058 to 1.190 D even
+as the energy improved. Selecting both axial virtuals and one transverse
+virtual for the eight-qubit register reduced the worst VQE dipole error to
+0.0270 D, at 2.4 Å.
 
 ### Size consistency of two separated H₂ molecules
 

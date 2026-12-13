@@ -40,6 +40,10 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
   active-electron, frozen-core, and nuclear contributions in debye. The
   [two-distance benchmark](more_docs/common/molecule_registry.md#lih-permanent-dipole)
   compares exact and saved VQE states with independent PySCF CASCI references.
+  The [active-space stretch study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/LiH/Active_Space_Stretch.ipynb) compares energy and dipole errors
+  with all-electron FCI over five distances. Selecting both axial virtuals and
+  one transverse virtual gives an eight-qubit VQE energy within 0.990 mHa
+  of FCI across the grid.
 - `common.spin_summed_1rdm` exposes the active spatial-orbital density matrix.
   The [rectangular H₄ benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H4/Natural_Occupations.ipynb)
   checks its natural occupations against independent PySCF full CI.
@@ -55,12 +59,10 @@ The fast CI matrix now covers Python 3.10–3.13 and both NumPy major versions.
 - Geometry scans support independent starts and per-seed forward or reverse
   continuation. The [N₂ stretch study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/N2/bond_stretch.py)
   compares sector-energy errors and optimizer updates on a common grid.
-- **Observable trajectories.** Extract the exact QRTE notebook's analysis into
-  helpers for reconstructing states from parameter histories, evaluating Pauli
-  observables, and comparing trajectories with a reference. Preserve time grids,
-  wire order, parameter shape, and state representation. Check the helpers
-  against the notebook's existing fidelity and observable results and document
-  storage and reconstruction costs.
+- `qite.reconstruct_trajectory` replays parameter histories on the recorded time
+  grid. The exact H₂ quench notebook uses `StateTrajectory` for observable
+  expectations and squared fidelity. Studio and cross-SDK replay can use the
+  same helpers.
 
 ## Priority 2: Incremental Studio Workflow Expansion
 
@@ -122,8 +124,8 @@ starting with the VQD overlap penalty and then mapping consistency.
   check that an occupied qubit has excited-state probability `1 − γ` after
   damping. Then apply the channel at the same point in a frozen H₂ circuit and
   compare energy and individual Pauli expectations at matched damping strengths.
-- **VarQRTE observable trajectories.** Once the trajectory reconstruction helpers
-  are available, replay frozen states at initial, intermediate, and final times.
+- **VarQRTE observable trajectories.** Use the trajectory reconstruction helpers
+  to replay frozen states at initial, intermediate, and final times.
   Measure a time-varying Pauli observable on both SDKs. Report the difference
   between SDKs and each trajectory’s error against exact evolution on the same
   time grid.

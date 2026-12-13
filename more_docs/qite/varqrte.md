@@ -357,3 +357,30 @@ Related notebooks:
 - `notebooks/getting_started/11_getting_started_qrte_h2.ipynb`
 - `notebooks/qite/H2/Real_Time.ipynb`
 - `notebooks/benchmarks/qite/H2/Exact_QRTE_Benchmark.ipynb`
+
+## Replaying observables at physical times
+
+Pass a fresh or saved `run_qrte` result and a matching analytic state QNode
+to `reconstruct_trajectory`. Build the QNode with the original ansatz,
+reference state, mapping, ansatz arguments and device wire order. Each saved
+parameter row is restored to `final_params_shape` before circuit evaluation.
+
+```python
+from qite import StateTrajectory, reconstruct_trajectory
+
+wires = tuple(range(result["num_qubits"]))
+trajectory = reconstruct_trajectory(result, state_qnode, wire_order=wires)
+z0 = trajectory.expectation(qml.Z(0))
+reference = StateTrajectory(trajectory.times, exact_statevectors, wires)
+fidelity = trajectory.fidelity_to(reference)
+```
+
+Expectations support statevectors and density matrices. Fidelity compares either
+representation with a pure reference on the same time grid and in the same
+basis order. The exact H₂ quench notebook uses both methods.
+
+For T recorded times, P parameters and n qubits, the saved parameter history
+holds T × P real values. Reconstruction evaluates the circuit T times and
+materializes T × 2ⁿ complex amplitudes, or T × 4ⁿ entries for density matrices.
+Observable evaluation builds a dense 2ⁿ × 2ⁿ matrix. These helpers target
+small registers.

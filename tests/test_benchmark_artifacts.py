@@ -7,6 +7,7 @@ import sys
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -183,6 +184,78 @@ def test_published_h2_gaps_require_two_spin_assignments() -> None:
     assigned = scan[accepted].sort_values("bond_A")
     assert (assigned.gap_mHa - assigned.exact_gap_mHa).abs().max() < 1e-6
     assert assigned.exact_gap_mHa.is_monotonic_decreasing
+
+
+def test_h2_bond_fits_account_for_every_scan():
+    fits = pd.read_csv(ARTIFACTS / "tables" / "h2_equilibrium_bond.csv")
+    assert len(fits) == 4
+    for shots, group in fits.groupby("scan_shots"):
+        assert set(group.method) == {"QWC groups", "Term by term"}
+        assert (group.shots_per_geometry * 7 == shots).all()
+    assert (fits.repetitions == 200).all()
+    np.testing.assert_allclose(fits.failed_fraction, 1 - fits.valid / fits.repetitions)
+    assert fits.mean_bond_A.between(0.64, 0.82).all()
+    assert (fits.sd_bond_A > 0).all()
+
+
+def test_lih_stretch_uses_full_fci_for_register_selection() -> None:
+    tables = ARTIFACTS / "tables"
+    scan = pd.read_csv(tables / "lih_active_space_stretch.csv")
+    summary = pd.read_csv(tables / "lih_active_space_summary.csv").set_index(
+        "num_qubits"
+    )
+    assert set(scan.num_qubits) == set(summary.index) == {4, 6, 8}
+    for qubits, group in scan.groupby("num_qubits"):
+        assert sorted(group.bond_A) == [1.2, 1.6, 2.0, 2.4, 3.0]
+        energy_errors = 1000 * (group.vqe_Ha - group.fci_Ha).abs()
+        dipole_errors = (group.vqe_D - group.fci_D).abs()
+        np.testing.assert_allclose(
+            group.solver_mHa,
+            1000 * (group.vqe_Ha - group.qubit_exact_Ha).abs(),
+            atol=1e-10,
+            rtol=0,
+        )
+        np.testing.assert_allclose(
+            group.truncation_mHa, 1000 * (group.casci_Ha - group.fci_Ha).abs()
+        )
+        worst_energy = energy_errors.idxmax()
+        worst_dipole = dipole_errors.idxmax()
+        row = summary.loc[qubits]
+        np.testing.assert_allclose(
+            [row.worst_energy_mHa, row.worst_abs_dipole_D],
+            [energy_errors.max(), dipole_errors.max()],
+        )
+        assert row.energy_bond_A == group.loc[worst_energy, "bond_A"]
+        assert row.dipole_bond_A == group.loc[worst_dipole, "bond_A"]
+        assert row.passes == (group.converged.all() and energy_errors.max() <= 1.6)
+        np.testing.assert_allclose(
+            group.vqe_D, group.vqe_active_D + group.vqe_core_D + group.nuclear_D
+        )
+
+
+def test_lih_fixed_orbital_selections_and_vqe() -> None:
+    tables = ARTIFACTS / "tables"
+    scan = pd.read_csv(tables / "lih_orbital_selections.csv")
+    ranking = pd.read_csv(tables / "lih_orbital_ranking.csv").set_index("selection")
+    vqe = pd.read_csv(tables / "lih_selected_vqe.csv").set_index("bond_A")
+    assert ranking.num_qubits.value_counts().to_dict() == {4: 4, 6: 6, 8: 4, 10: 1}
+    assert set(scan.selection) == set(ranking.index)
+    for selection, group in scan.groupby("selection"):
+        assert sorted(group.bond_A) == [1.2, 1.6, 2.0, 2.4, 3.0]
+        peak = ranking.loc[selection]
+        energy = 1000 * (group.casci_Ha - group.fci_Ha).abs()
+        dipole = (group.casci_D - group.fci_D).abs()
+        np.testing.assert_allclose(peak.worst_energy_mHa, energy.max())
+        np.testing.assert_allclose(peak.worst_abs_dipole_D, dipole.max())
+        assert peak.passes == (energy.max() <= 1.6)
+    assert ranking.loc[ranking.passes, "num_qubits"].min() == 8
+    assert vqe.selection.unique().tolist() == ["sigma_low+sigma_high+pi_x"]
+    selected = scan[scan.selection == vqe.selection.iloc[0]].set_index("bond_A")
+    assert vqe.index.equals(selected.index)
+    assert vqe.converged.all()
+    np.testing.assert_allclose(vqe.vqe_Ha, selected.casci_Ha, atol=1e-8, rtol=0)
+    np.testing.assert_allclose(vqe.vqe_D, selected.casci_D, atol=1e-5, rtol=0)
+    assert (1000 * (vqe.vqe_Ha - selected.fci_Ha).abs() <= 1.6).all()
 
 
 def test_exporter_is_idempotent() -> None:
