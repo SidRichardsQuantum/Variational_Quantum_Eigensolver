@@ -65,6 +65,7 @@ export function renderComparison(rows) {
       method === "qpe" ? phaseTable(group.map(({row}) => row)) : energyChart(
         group.map(({ row, label }) => ({
           energies: row.result.energies,
+          times: row.result.times,
           label,
         })),
         curveAxis(group[0].row),

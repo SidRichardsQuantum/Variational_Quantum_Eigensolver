@@ -17,8 +17,29 @@ const selected = new Set();
 let latestRows = [],
   detailId = null,
   detailStatus = null;
-function curve(energies, axis = "optimizer iteration") {
-  return energyChart([{ energies }], axis);
+function curve(energies, axis = "optimizer iteration", times) {
+  return energyChart([{ energies, times }], axis);
+}
+function trajectoryView(row) {
+  const view = el("section");
+  const data = row.trajectory;
+  const axis = curveAxis(row);
+  if (!data) {
+    view.append(curve(row.result.energies, axis, row.result.times),
+      el("p", row.trajectory_error ?? "Exact replay unavailable.", "muted"));
+    return view;
+  }
+  view.append(el("h3", "Real-time evolution"),
+    el("p", "Exact evolution starts from the same initial state. Fidelity is the squared overlap at each recorded time.", "muted"));
+  const times = data.times_au;
+  for (const [key, label] of [["energy_Ha", "Energy (Ha)"], ["Z0", "⟨Z₀⟩"], ["Z0Z1", "⟨Z₀Z₁⟩"]]) {
+    view.append(energyChart([
+      {label: "VarQRTE", energies: data.variational[key], times},
+      {label: "Exact", energies: data.exact[key], times},
+    ], axis, label));
+  }
+  view.append(energyChart([{energies: data.fidelity, times}], axis, "Fidelity"));
+  return view;
 }
 let catalogue,
   method,
@@ -191,9 +212,10 @@ async function view(row, refresh = false) {
     if (full.result) {
       content.append(
         metricList(metrics(full)),
-        full.method === "qpe" ? phaseTable([full]) : curve(full.result.energies, curveAxis(full)),
+        full.method === "varqrte" ? trajectoryView(full) :
+          full.method === "qpe" ? phaseTable([full]) : curve(full.result.energies, curveAxis(full)),
       );
-      if (full.method !== "qpe") content.append(
+      if (!["qpe", "varqrte"].includes(full.method)) content.append(
         el(
           "p",
           "A satisfied stopping tolerance does not certify ground-state accuracy. Exact/reference energy is not returned by this runner.",
@@ -448,7 +470,7 @@ function renderHistory(rows) {
     if (row.result) {
       card.append(
         el("div", `${number(row.result.energy)} Ha`, "energy"),
-        ...(row.method === "qpe" ? [] : [curve(row.result.energies, curveAxis(row))]),
+        ...(row.method === "qpe" ? [] : [curve(row.result.energies, curveAxis(row), row.result.times)]),
       );
       card.append(
         metricList(

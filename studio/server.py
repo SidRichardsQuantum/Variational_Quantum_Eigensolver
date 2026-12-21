@@ -13,6 +13,7 @@ from . import excitation
 from .adapter import catalogue, json_bytes, preview, register_preview
 from .dipole import saved_lih_dipole
 from .jobs import Jobs
+from .trajectory import saved_trajectory
 
 STATIC = Path(__file__).parent / "static"
 
@@ -104,6 +105,11 @@ def make_server(host="127.0.0.1", port=8000):
                     self.send(200, json_bytes(comparison))
                     return
                 if row:
+                    if row["method"] == "varqrte" and "result" in row:
+                        try:
+                            row["trajectory"] = saved_trajectory(row)
+                        except (ValueError, TypeError, KeyError, IndexError) as exc:
+                            row["trajectory_error"] = str(exc)
                     row["can_find_excitation"] = excitation.available(row)
                     try:
                         dipole = saved_lih_dipole(row)

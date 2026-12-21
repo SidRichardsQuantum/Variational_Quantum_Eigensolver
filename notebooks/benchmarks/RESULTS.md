@@ -9,13 +9,14 @@ artifacts and should not be treated as published benchmark data.
 
 | Question | Notebook | Primary outputs |
 | --- | --- | --- |
+| Which solver finds the first sector excitation? | `comparisons/multi_molecule/Excited_State_Spectrum.ipynb` | H₂ and LiH gap errors, assignments, state diagnostics and timings across six solvers. |
 | Which method should I use on H2? | `comparisons/H2/Cross_Method_Comparison.ipynb` | Cross-method energy, error, runtime, and cache diagnostics. |
 | How reproducible are H2 runs? | `comparisons/H2/Reproducibility_Benchmark.ipynb` | Seed spread, noisy/noiseless variation, and cache timing. |
 | How many qubits does a LiH bond stretch need? | `vqe/LiH/Active_Space_Stretch.ipynb` | Frozen-core limit, all fixed virtual-orbital selections, and VQE energy and signed dipole for the smallest passing register. |
 | Which method should I use on LiH? | `comparisons/LiH/Cross_Method_Comparison.ipynb` | Active-space LiH VQE, VarQITE, and QPE comparison. |
 | How reproducible are LiH runs? | `comparisons/LiH/Reproducibility_Benchmark.ipynb` | Per-seed spread, noisy/noiseless variation, and cache timing. |
 | Are QPE defaults adequate for H2? | `qpe/H2/Calibration_Decision_Map.ipynb` | Ranked QPE configurations, branch diagnostics, and default-adequacy checks. |
-| How should QPE be calibrated? | `qpe/H2/Calibration_Sweep.ipynb` | Ancilla/evolution-time/shot sweep outputs. |
+| How should QPE be calibrated? | `qpe/H2/Calibration_Sweep.ipynb` | Phase calibration and prepared-state costs, overlap and 95% Wilson intervals across 27 settings. |
 | What are reasonable package defaults? | `defaults/VQE_Default_Calibration.ipynb` | VQE default calibration table. |
 | What are reasonable VarQITE defaults? | `defaults/VarQITE_Default_Calibration.ipynb` | VarQITE default calibration table. |
 | What are reasonable QPE defaults? | `defaults/QPE_Default_Calibration.ipynb` | QPE default calibration table. |
@@ -25,7 +26,7 @@ artifacts and should not be treated as published benchmark data.
 | How do model Hamiltonians behave? | `non_molecule/TFIM_Cross_Method_Benchmark.ipynb` | TFIM exact/VQE/VarQITE/QPE comparison. |
 | How do XXZ chains behave? | `non_molecule/Heisenberg_Chain_Benchmark.ipynb` | Heisenberg-chain anisotropy sweep. |
 | How do SSH chains behave? | `non_molecule/SSH_Chain_Benchmark.ipynb` | SSH dimerization sweep. |
-| How does VarQRTE compare with exact evolution? | `qite/H2/Exact_QRTE_Benchmark.ipynb` | Real-time evolution comparison against exact dynamics. |
+| How does VarQRTE compare with exact evolution? | `qite/H2/Exact_QRTE_Benchmark.ipynb` | Fixed-duration quench at five step sizes, with exact observables, fidelity, drift and cost. |
 | How precisely can finite-shot VQE locate the H₂ bond minimum? | `vqe/H2/Finite_Shot_VQE.ipynb` | Fitted equilibrium distance, seed-to-seed spread, and fraction of scans missing an interior minimum. |
 | Which VQE ansatz works for H2? | `vqe/H2/Ansatz_Comparison.ipynb` | Ansatz convergence comparison. |
 | Which mapping works for H2? | `vqe/H2/Mapping_Comparison.ipynb` | Mapping comparison plot and table. |
@@ -33,36 +34,41 @@ artifacts and should not be treated as published benchmark data.
 | How do excited-state solvers compare? | `vqe/H2/SSVQE_Comparisons.ipynb` and `vqe/H2/VQD_Comparisons.ipynb` | Excited-state variational solver comparisons. |
 | How do H3+ ansatzes compare? | `vqe/H3plus/Ansatz_Comparison_Noiseless.ipynb` and `vqe/H3plus/Ansatz_Comparison_Noisy.ipynb` | Noiseless/noisy H3+ ansatz comparison. |
 
-## Local Generated Figures
+## Refreshing the published figures and tables
 
-The current cleaned local image set contains only figures referenced by notebook
-output text:
-
-| Figure | Produced by |
-| --- | --- |
-| `images/vqe/H2/ansatz_conv_Adam_s0.png` | `vqe/H2/Ansatz_Comparison.ipynb` |
-| `images/vqe/H2/mapping_comparison_UCCSD_Adam.png` | `vqe/H2/Mapping_Comparison.ipynb` |
-| `images/vqe/multi_molecule/low_qubit_benchmark_UCCSD_Adam_jordan_wigner_max10q.png` | `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb` |
-
-These files are ignored by git. If a result figure should appear in the
-published Sphinx site, promote a curated copy into a tracked docs asset path
-rather than relying on `images/`.
-
-## Recommended Next Step
-
-Run the exporter after rerunning the important benchmark notebooks:
-
-```bash
-python scripts/export_benchmark_artifacts.py
-```
-
-The exporter copies selected generated figures and extracts selected saved
-notebook tables into `notebooks/benchmarks/_artifacts/`, then rewrites the
-generated section below.
+Run the relevant notebooks and save their outputs, then run
+`python scripts/export_benchmark_artifacts.py`. The exporter reads the
+embedded figures and tables, updates `_artifacts/` and rebuilds the section
+below. For the first-excitation comparison, the Markdown table summarizes
+three seeds per setting and the CSV preserves each solver call.
 
 <!-- benchmark-artifacts:start -->
 
 ## Curated Figures
+
+### H2 QPE Calibration Map
+
+Source notebook: `qpe/H2/Calibration_Decision_Map.ipynb`
+
+![H2 QPE Calibration Map](_artifacts/figures/h2_qpe_calibration.png)
+
+### First Excitation in H2 and LiH
+
+Source notebook: `comparisons/multi_molecule/Excited_State_Spectrum.ipynb`
+
+![First Excitation in H2 and LiH](_artifacts/figures/excited_state_spectrum.png)
+
+### H2 VarQRTE Convergence
+
+Source notebook: `qite/H2/Exact_QRTE_Benchmark.ipynb`
+
+![H2 VarQRTE Convergence](_artifacts/figures/h2_qrte_convergence.png)
+
+### H2 Prepared-State QPE
+
+Source notebook: `qpe/H2/Calibration_Sweep.ipynb`
+
+![H2 Prepared-State QPE](_artifacts/figures/h2_qpe_preparation.png)
 
 ### LiH Energy and Dipole Errors Along a Bond Stretch
 
@@ -119,6 +125,89 @@ Source notebook: `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb`
 ![Low-Qubit VQE Benchmark](_artifacts/figures/low_qubit_vqe.png)
 
 ## Curated Tables
+
+### First Excitation in H2 and LiH
+
+Source notebook: `comparisons/multi_molecule/Excited_State_Spectrum.ipynb`
+
+CSV artifact: `_artifacts/tables/excited_state_spectrum.csv`
+
+| molecule | method | steps | gap_Ha | error_mHa | seed_SD_mHa | seconds | E1_weight | spin2 | variance_Ha2 | assignment |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H2 | VQD | 30 | 1.5474 | 942.62 | 0 | 2.2141 | 1.5449e-32 | 0 | 0.10723 | E3 |
+| H2 | SSVQE | 30 | 0.78566 | 180.87 | 0 | 2.0255 | 0.5 | 1 | 0.032866 | mixed |
+| H2 | QSE | 30 | 1.6171 | 1012.3 | 0 | 1.063 | 3.0042e-33 | 0 | 7.7808e-32 | E3 |
+| H2 | LR-VQE | 30 | 0.60437 | 0.42056 | 0 | 0.97695 | — | — | — | unverified |
+| H2 | EOM-VQE | 30 | 1.2087 | 603.95 | 0 | 1.1172 | — | — | — | unverified |
+| H2 | EOM-QSE | 30 | 1.6163 | 1011.5 | 0 | 1.0285 | — | — | — | unverified |
+| H2 | VQD | 60 | 1.6159 | 1011.2 | 0 | 7.9459 | 4.0748e-33 | 0 | 0.0018329 | E3 |
+| H2 | SSVQE | 60 | 0.78606 | 181.26 | 0 | 6.7551 | 0.5 | 1 | 0.032866 | mixed |
+| H2 | QSE | 60 | 1.6171 | 1012.3 | 0 | 3.7812 | 3.0042e-33 | 0 | 8.3971e-32 | E3 |
+| H2 | LR-VQE | 60 | 0.60477 | 0.02435 | 0 | 3.4321 | — | — | — | unverified |
+| H2 | EOM-VQE | 60 | 1.2095 | 604.74 | 0 | 3.9892 | — | — | — | unverified |
+| H2 | EOM-QSE | 60 | 1.6171 | 1012.3 | 0 | 5.0123 | — | — | — | unverified |
+| LiH | VQD | 30 | 0.49288 | 352.74 | 0 | 4.7372 | 4.8299e-17 | 9.66e-17 | 0.074878 | mixed |
+| LiH | SSVQE | 30 | 0.14779 | 7.6521 | 0 | 4.8427 | 0.49901 | 0.99802 | 0.0006255 | mixed |
+| LiH | QSE | 30 | 0.14014 | 1.0658e-11 | 0 | 2.3056 | 1 | 2 | 7.076e-29 | E1 |
+| LiH | LR-VQE | 30 | 0.14014 | 0.0040852 | 0 | 2.2518 | — | — | — | unverified |
+| LiH | EOM-VQE | 30 | 0.28027 | 140.13 | 0 | 2.306 | — | — | — | unverified |
+| LiH | EOM-QSE | 30 | 0.14025 | 0.11175 | 0 | 2.563 | — | — | — | unverified |
+| LiH | VQD | 60 | 0.39813 | 257.99 | 0 | 10.425 | 5.2528e-16 | 1.0506e-15 | 0.072855 | mixed |
+| LiH | SSVQE | 60 | 0.14746 | 7.3186 | 0 | 9.3216 | 0.49806 | 0.99612 | 0.00045059 | mixed |
+| LiH | QSE | 60 | 0.14014 | 2.6645e-12 | 0 | 3.3083 | 1 | 2 | 8.8618e-29 | E1 |
+| LiH | LR-VQE | 60 | 0.14014 | 8.8789e-05 | 0 | 2.5365 | — | — | — | unverified |
+| LiH | EOM-VQE | 60 | 0.28028 | 140.14 | 0 | 2.5723 | — | — | — | unverified |
+| LiH | EOM-QSE | 60 | 0.14015 | 0.011893 | 0 | 4.2212 | — | — | — | unverified |
+
+### H2 VarQRTE Convergence
+
+Source notebook: `qite/H2/Exact_QRTE_Benchmark.ipynb`
+
+CSV artifact: `_artifacts/tables/h2_qrte_convergence.csv`
+
+| dt | steps | min_fidelity | max_Z0_error | max_Z0Z1_error | max_drift_Ha | solver_s | replay_s | cached | total_s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.2000 | 10 | 0.9999959810 | 0.0000048530 | 6.6613381478e-16 | 0.0000000167 | 2.307765403 | 0.037806236 | False | 2.345571639 |
+| 0.1000 | 20 | 0.9999959803 | 0.0000047887 | 6.6613381478e-16 | 0.0000000083 | 4.465568133 | 0.148285685 | False | 4.613853818 |
+| 0.0500 | 40 | 0.9999959799 | 0.0000047567 | 5.5511151231e-16 | 0.0000000041 | 9.211715987 | 0.174282778 | False | 9.385998765 |
+| 0.0250 | 80 | 0.9999959797 | 0.0000047407 | 9.9920072216e-16 | 0.0000000021 | 19.936806402 | 1.014731879 | False | 20.951538281 |
+| 0.0125 | 160 | 0.9999959796 | 0.0000047327 | 8.8817841970e-16 | 0.0000000010 | 23.535650801 | 0.348882053 | False | 23.884532854 |
+
+### H2 Prepared-State QPE
+
+Source notebook: `qpe/H2/Calibration_Sweep.ipynb`
+
+CSV artifact: `_artifacts/tables/h2_qpe_preparation.csv`
+
+| method | bits | trotter | target | overlap | analytic | seed | shots | hits | probability | low95 | high95 | miss | error_mHa | prep_s | qpe_s | total_s | cached |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HF | 3 | 1 | \|001⟩ | 0.987270 | 0.498577 | 100 | 2000 | 981 | 0.4905 | 0.468630 | 0.512406 | False | 351.872011 | 0.000000 | 0.264764 | 0.264764 | False |
+| VQE | 3 | 1 | \|001⟩ | 0.997619 | 0.501987 | 101 | 2000 | 1042 | 0.5210 | 0.499087 | 0.542833 | False | 351.872011 | 0.666659 | 0.313243 | 0.979901 | False |
+| VarQITE | 3 | 1 | \|001⟩ | 0.999995 | 0.502101 | 102 | 2000 | 997 | 0.4985 | 0.476611 | 0.520395 | False | 351.872011 | 0.844886 | 0.285379 | 1.130266 | False |
+| HF | 3 | 2 | \|001⟩ | 0.987270 | 0.492647 | 103 | 2000 | 994 | 0.4970 | 0.475114 | 0.518897 | False | 351.872011 | 0.000000 | 0.422137 | 0.422137 | False |
+| VQE | 3 | 2 | \|001⟩ | 0.997619 | 0.497065 | 104 | 2000 | 986 | 0.4930 | 0.471123 | 0.514903 | False | 351.872011 | 0.666659 | 0.501892 | 1.168551 | False |
+| VarQITE | 3 | 2 | \|001⟩ | 0.999995 | 0.497920 | 105 | 2000 | 1005 | 0.5025 | 0.480603 | 0.524387 | False | 351.872011 | 0.844886 | 0.432780 | 1.277666 | False |
+| HF | 3 | 4 | \|001⟩ | 0.987270 | 0.491207 | 106 | 2000 | 978 | 0.4890 | 0.467134 | 0.510908 | False | 351.872011 | 0.000000 | 0.571273 | 0.571273 | False |
+| VQE | 3 | 4 | \|001⟩ | 0.997619 | 0.495860 | 107 | 2000 | 1023 | 0.5115 | 0.489592 | 0.533364 | False | 351.872011 | 0.666659 | 0.556737 | 1.223396 | False |
+| VarQITE | 3 | 4 | \|001⟩ | 0.999995 | 0.496889 | 108 | 2000 | 996 | 0.4980 | 0.476112 | 0.519896 | False | 351.872011 | 0.844886 | 0.586757 | 1.431644 | False |
+| HF | 4 | 1 | \|0011⟩ | 0.987270 | 0.942064 | 109 | 2000 | 1882 | 0.9410 | 0.929803 | 0.950506 | False | 40.827070 | 0.000000 | 0.386573 | 0.386573 | False |
+| VQE | 4 | 1 | \|0011⟩ | 0.997619 | 0.949052 | 110 | 2000 | 1907 | 0.9535 | 0.943370 | 0.961891 | False | 40.827070 | 0.666659 | 0.546136 | 1.212795 | False |
+| VarQITE | 4 | 1 | \|0011⟩ | 0.999995 | 0.949286 | 111 | 2000 | 1897 | 0.9485 | 0.937925 | 0.957355 | False | 40.827070 | 0.844886 | 0.427939 | 1.272826 | False |
+| HF | 4 | 2 | \|0011⟩ | 0.987270 | 0.950340 | 112 | 2000 | 1898 | 0.9490 | 0.938469 | 0.957810 | False | 40.827070 | 0.000000 | 0.900603 | 0.900603 | False |
+| VQE | 4 | 2 | \|0011⟩ | 0.997619 | 0.959579 | 113 | 2000 | 1919 | 0.9595 | 0.949943 | 0.967295 | False | 40.827070 | 0.666659 | 0.707815 | 1.374474 | False |
+| VarQITE | 4 | 2 | \|0011⟩ | 0.999995 | 0.961369 | 114 | 2000 | 1925 | 0.9625 | 0.953248 | 0.969979 | False | 40.827070 | 0.844886 | 0.585424 | 1.430311 | False |
+| HF | 4 | 4 | \|0011⟩ | 0.987270 | 0.952218 | 115 | 2000 | 1911 | 0.9555 | 0.945556 | 0.963697 | False | 40.827070 | 0.000000 | 1.084787 | 1.084787 | False |
+| VQE | 4 | 4 | \|0011⟩ | 0.997619 | 0.961997 | 116 | 2000 | 1920 | 0.9600 | 0.950493 | 0.967743 | False | 40.827070 | 0.666659 | 1.007672 | 1.674331 | False |
+| VarQITE | 4 | 4 | \|0011⟩ | 0.999995 | 0.964160 | 117 | 2000 | 1931 | 0.9655 | 0.956567 | 0.972648 | False | 40.827070 | 0.844886 | 1.042609 | 1.887496 | False |
+| HF | 5 | 1 | \|00110⟩ | 0.987270 | 0.823958 | 118 | 2000 | 1652 | 0.8260 | 0.808764 | 0.841986 | False | 40.827070 | 0.000000 | 0.628829 | 0.628829 | False |
+| VQE | 5 | 1 | \|00110⟩ | 0.997619 | 0.830075 | 119 | 2000 | 1669 | 0.8345 | 0.817575 | 0.850143 | False | 40.827070 | 0.666659 | 0.707953 | 1.374612 | False |
+| VarQITE | 5 | 1 | \|00110⟩ | 0.999995 | 0.830280 | 120 | 2000 | 1674 | 0.8370 | 0.820169 | 0.852539 | False | 40.827070 | 0.844886 | 0.640591 | 1.485477 | False |
+| HF | 5 | 2 | \|00110⟩ | 0.987270 | 0.847532 | 121 | 2000 | 1723 | 0.8615 | 0.845667 | 0.875947 | False | 40.827070 | 0.000000 | 1.097095 | 1.097095 | False |
+| VQE | 5 | 2 | \|00110⟩ | 0.997619 | 0.855780 | 122 | 2000 | 1736 | 0.8680 | 0.852457 | 0.882132 | False | 40.827070 | 0.666659 | 1.578075 | 2.244734 | False |
+| VarQITE | 5 | 2 | \|00110⟩ | 0.999995 | 0.857377 | 123 | 2000 | 1720 | 0.8600 | 0.844102 | 0.874518 | False | 40.827070 | 0.844886 | 1.260244 | 2.105130 | False |
+| HF | 5 | 4 | \|00110⟩ | 0.987270 | 0.852963 | 124 | 2000 | 1676 | 0.8380 | 0.821207 | 0.853497 | False | 40.827070 | 0.000000 | 2.244528 | 2.244528 | False |
+| VQE | 5 | 4 | \|00110⟩ | 0.997619 | 0.861732 | 125 | 2000 | 1737 | 0.8685 | 0.852980 | 0.882607 | False | 40.827070 | 0.666659 | 2.047515 | 2.714173 | False |
+| VarQITE | 5 | 4 | \|00110⟩ | 0.999995 | 0.863671 | 126 | 2000 | 1732 | 0.8660 | 0.850367 | 0.880230 | False | 40.827070 | 0.844886 | 2.581172 | 3.426059 | False |
 
 ### H2 Equilibrium Bond Length at a Fixed Scan Budget
 

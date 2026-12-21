@@ -132,7 +132,9 @@ class Jobs:
                 prefix="worker-", dir=self.directory
             ) as staging:
                 root = Path(staging)
-                family = {"varqite": "qite", "qpe": "qpe"}.get(row["method"], "vqe")
+                family = {"varqrte": "qite", "varqite": "qite", "qpe": "qpe"}.get(
+                    row["method"], "vqe"
+                )
                 cache = root / "results" / family
                 # Stage native caches and source artifacts for verification in the worker.
                 for folder in ("vqe", "qite", "qpe"):

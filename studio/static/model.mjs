@@ -96,11 +96,18 @@ export function metrics(row) {
           source.compute_runtime_s + runtime.compute_runtime_s]);
     }
   }
+  if (row.method === "varqrte") {
+    values.push(["Time step (a.u.)", result.dt], ["Final time (a.u.)", result.times?.at(-1)]);
+    if (row.trajectory) values.push(
+      ["Maximum energy drift (Ha)", row.trajectory.max_drift_Ha.toExponential(5)],
+      ["Minimum fidelity", row.trajectory.fidelity.reduce((a, b) => Math.min(a, b)).toFixed(9)],
+    );
+  }
   if (Array.isArray(result.energies) && result.energies.length) {
     values.push([
       row.method === "adapt_vqe"
         ? "Completed outer iterations"
-        : "Completed iterations",
+        : row.method === "varqrte" ? "Real-time steps" : "Completed iterations",
       result.energies.length - 1,
     ]);
     if (result.energies.length > 1)
@@ -127,9 +134,10 @@ export function metrics(row) {
 }
 
 export function methodLabel(row) {
-  return {vqe: "VQE", adapt_vqe: "ADAPT-VQE", varqite: "VarQITE", qpe: "QPE"}[row.method] ?? row.method;
+  return {vqe: "VQE", adapt_vqe: "ADAPT-VQE", varqite: "VarQITE", varqrte: "VarQRTE", qpe: "QPE"}[row.method] ?? row.method;
 }
 export function curveAxis(row) {
+  if (row.method === "varqrte") return "Physical time (a.u.)";
   return row.method === "adapt_vqe"
     ? "ADAPT outer iteration"
     : row.method === "varqite" ? "imaginary-time update" : "optimizer iteration";

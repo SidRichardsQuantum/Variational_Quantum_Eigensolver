@@ -50,6 +50,8 @@ from .io_utils import (
 from .optimizer import get_optimizer_stepsize
 from .visualize import (
     plot_convergence,
+    plot_energy_traces,
+    plot_error_points,
     plot_noise_statistics,
 )
 
@@ -997,9 +999,14 @@ def run_vqe_ansatz_comparison(
             import matplotlib.pyplot as plt
 
             plt.figure(figsize=(8, 5))
-            min_len = min(len(v) for v in results.values())
-            for ans, energies in results.items():
-                plt.plot(range(min_len), energies[:min_len], label=ans)
+            from common import get_exact_spectrum
+
+            exact = (
+                get_exact_spectrum(molecule, k=1, mapping=mapping, unit=unit)[0]
+                if molecule == "H2"
+                else None
+            )
+            plot_energy_traces(plt.gca(), results, exact)
 
             plt.title(f"{molecule} – Ansatz Comparison (opt={optimizer_name})")
             plt.xlabel("Iteration")
@@ -1483,10 +1490,7 @@ def run_vqe_low_qubit_benchmark(
     axes[0].set_ylabel("Runtime (s)")
     axes[0].grid(True, axis="y", alpha=0.3)
 
-    axes[1].bar(labels, error_means, yerr=error_stds, capsize=4, alpha=0.85)
-    axes[1].set_title("Low-qubit VQE benchmark: absolute error")
-    axes[1].set_ylabel("|E_VQE - E_exact| (Ha)")
-    axes[1].grid(True, axis="y", alpha=0.3)
+    plot_error_points(axes[1], labels, error_means, error_stds)
 
     title = (
         f"Low-qubit molecule benchmark ({ansatz_name}, {optimizer_name}, "
@@ -1804,16 +1808,15 @@ def run_vqe_mapping_comparison(
 
     # --- Plot mappings ---
     plt.figure(figsize=(8, 5))
-    for mapping in mappings:
-        data = results[mapping]
-        label = mapping.replace("_", "-").title()
-        plt.plot(
-            range(len(data["energies"])),
-            data["energies"],
-            label=label,
-            linewidth=2,
-            alpha=0.9,
-        )
+    exact = float(np.linalg.eigvalsh(qml.matrix(H))[0]) if molecule == "H2" else None
+    plot_energy_traces(
+        plt.gca(),
+        {
+            key.replace("_", "-").title(): data["energies"]
+            for key, data in results.items()
+        },
+        exact,
+    )
 
     plt.xlabel("Iteration")
     plt.ylabel("Energy (Ha)")

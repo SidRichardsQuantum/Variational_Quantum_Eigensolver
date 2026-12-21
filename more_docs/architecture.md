@@ -20,7 +20,7 @@ The repository is organized into four primary packages:
 common/   → shared physics + infrastructure
 vqe/      → variational algorithms + excited states
 qpe/      → phase estimation
-qite/     → imaginary-time evolution
+qite/     → imaginary-time and real-time evolution
 
 ```
 
@@ -49,7 +49,7 @@ flowchart LR
     end
 
     subgraph QITE["qite/"]
-        QT[varqite]
+        QT[VarQITE and VarQRTE]
     end
 
     COMMON --> VQE
@@ -63,11 +63,11 @@ flowchart LR
 
 ## Core Invariant
 
-> **All algorithms operate on the same Hamiltonian and reference state.**
+> **Compare algorithms on the same resolved Hamiltonian and state the reference used by each method.**
 
 Implications:
 
-- cross-method comparisons are physically valid
+- compare like sectors and check state preparation before ranking energies
 - no duplicated system construction logic
 - reproducible results across stacks
 
@@ -80,15 +80,20 @@ Implications:
 ```mermaid
 flowchart TD
 
-    A[molecule / geometry / expert Hamiltonian]
-    B[problem resolution]
-    C[geometry generation if needed]
-    D[Hamiltonian construction]
-    E[(resolved problem)]
-    F[Algorithm: VQE / QPE / QITE]
-    G[Results + cache + plots]
-
-    A --> B --> C --> D --> E --> F --> G
+    M[Registry molecule] --> G[Resolve geometry and active space]
+    X[Explicit geometry] --> G
+    G --> H[Build molecular Hamiltonian]
+    H --> R[Resolved problem]
+    P[Prebuilt Hamiltonian] --> V[Validate wires and reference bits]
+    V --> R
+    R --> S[Select solver and resolve configuration]
+    S --> C{Reusable cached run?}
+    C -->|Yes| L[Load result]
+    C -->|No| D[Run solver]
+    D -->|Cache enabled| W[Save run record]
+    D -->|Cache disabled| O[Return results]
+    L --> O
+    W --> O
 ```
 
 ---
@@ -178,6 +183,8 @@ flowchart LR
     B --> D
     C --> D
     D --> E --> F
+    F -->|Updated parameters| A
+    F -->|Stopping rule or budget| R[Final state and energy]
 ```
 
 ---
@@ -211,7 +218,7 @@ Properties:
 ```mermaid
 flowchart LR
 
-    A[HF State]
+    A[HF or saved simulator state]
     B[Controlled Evolution]
     C[Inverse QFT]
     D[Phase → Energy]
@@ -233,7 +240,7 @@ Characteristics:
 flowchart LR
 
     A[Initial Params]
-    B[Imaginary-Time Update]
+    B[Imaginary or real time update]
     C[Parameter Trajectory]
     D[Optional Noisy Eval]
 
@@ -289,15 +296,13 @@ ansatz → noise → measurement
 ```mermaid
 flowchart LR
 
-    A[Config]
-    B[Hash]
-    C[Cache Lookup]
-    D[Compute]
-    E[Store JSON]
-
-    A --> B --> C
-    C -->|hit| E
-    C -->|miss| D --> E
+    A[Resolved configuration] --> B[Compute signature]
+    B --> C{Cache lookup}
+    C -->|Hit| L[Read saved result]
+    C -->|Miss or forced run| D[Compute]
+    D --> E[Store JSON]
+    L --> R[Return result]
+    E --> R
 ```
 
 ---

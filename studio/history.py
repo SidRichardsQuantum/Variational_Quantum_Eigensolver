@@ -67,32 +67,39 @@ def artifacts():
                 cfg, result = record["config"], record["result"]
                 # VQE-family methods share a directory. Accept only the standard VQE
                 # filename and result shape, with the current scientific signature.
-                method = (
-                    "varqite"
-                    if path.parent.name == "qite"
-                    else ("adapt_vqe" if "adapt_pool" in cfg else "vqe")
-                )
-                io = qite_io if method == "varqite" else vqe_io
+                dynamics = path.parent.name == "qite"
+                if dynamics:
+                    method = "varqrte" if cfg.get("time_mode") == "real" else "varqite"
+                else:
+                    method = "adapt_vqe" if "adapt_pool" in cfg else "vqe"
+                io = qite_io if dynamics else vqe_io
                 signature = io.run_signature(cfg)
                 prefix = io.make_filename_prefix(
                     cfg,
                     noisy=bool(cfg.get("noise")),
                     seed=cfg["seed"],
                     hash_str=signature,
-                    algo="varqite" if method == "varqite" else "vqe",
+                    algo=method if dynamics else "vqe",
                 )
                 if method == "adapt_vqe":
                     prefix += "_adapt"
                 required = {"energy", "energies", "final_params"}
-                required |= (
-                    {"inner_energies", "selected_operators", "max_gradients"}
-                    if method == "adapt_vqe"
-                    else (
-                        {"varqite", "final_params_shape"}
-                        if method == "varqite"
-                        else {"params_history"}
-                    )
-                )
+                required |= {
+                    "adapt_vqe": {
+                        "inner_energies",
+                        "selected_operators",
+                        "max_gradients",
+                    },
+                    "varqite": {"varqite", "final_params_shape"},
+                    "varqrte": {
+                        "varqrte",
+                        "final_params_shape",
+                        "params_history",
+                        "times",
+                        "dt",
+                    },
+                    "vqe": {"params_history"},
+                }[method]
                 if path.stem != prefix or not required <= result.keys():
                     continue
             records[path.name] = {
@@ -142,6 +149,27 @@ def find_artifact(experiment, result):
     for name, row in artifacts().items():
         c, r = row["resolved_config"], row["result"]
         if row["method"] != experiment["method"]:
+            continue
+        if row["method"] == "varqrte":
+            if (
+                c["seed"] == s["seed"]
+                and c["initialization"] == "default"
+                and all(
+                    r.get(k) == result.get(k)
+                    for k in (
+                        "molecule",
+                        "basis",
+                        "mapping",
+                        "ansatz",
+                        "dt",
+                        "steps",
+                        "params_history",
+                        "energies",
+                        "compute_runtime_s",
+                    )
+                )
+            ):
+                matches.append(name)
             continue
         if result.get("config") is not None:
             # ADAPT returns its authoritative resolved config; no reconstruction.

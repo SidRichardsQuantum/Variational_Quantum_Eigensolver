@@ -669,3 +669,30 @@ def test_model_vqe_artifact_and_cache(model):
     assert adapter.execute(config)["cache_hit"]
     with pytest.raises(ValueError):
         adapter.normalize({"problem": {"model": model, "molecule": "H2"}})
+
+
+def test_varqrte_replay_and_cache():
+    from studio.trajectory import saved_trajectory
+
+    request = adapter.normalize(
+        {"method": "varqrte", "settings": {"steps": 2, "dt": 0.125}}
+    )
+    result = adapter.execute(request)
+    row = artifacts()[find_artifact(request, result)]
+    assert row["method"] == "varqrte"
+    replay = saved_trajectory(row)
+    assert replay["times_au"] == [0, 0.125, 0.25]
+    np.testing.assert_allclose(replay["variational"]["energy_Ha"], result["energies"])
+    np.testing.assert_allclose(
+        replay["exact"]["energy_Ha"], result["energies"][0], atol=1e-10
+    )
+    assert replay["fidelity"][0] == pytest.approx(1)
+    assert replay["max_drift_Ha"] == pytest.approx(
+        max(abs(e - result["energies"][0]) for e in result["energies"])
+    )
+    assert adapter.execute(request)["cache_hit"]
+    row["result"]["energies"][1] += 0.1
+    with pytest.raises(ValueError, match="energies disagree"):
+        saved_trajectory(row)
+    with pytest.raises(ValueError, match="dt"):
+        adapter.normalize({"method": "varqrte", "settings": {"dt": 0}})

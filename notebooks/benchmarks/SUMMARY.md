@@ -1,8 +1,7 @@
 # Benchmark Summary
 
 This page summarizes the benchmark coverage currently present under
-`notebooks/benchmarks/` and the generated artifact state observed in the local
-workspace.
+`notebooks/benchmarks/` and the curated results derived from saved outputs.
 
 The benchmark notebooks are the source of truth. The ignored `results/` and
 `images/` directories are local/generated artifacts and are not packaged or
@@ -13,7 +12,7 @@ committed.
 | Area | Notebooks | Main question answered |
 | --- | ---: | --- |
 | Cross-method chemistry comparisons | 4 | How do VQE, VarQITE, and QPE compare on H2 and LiH? |
-| Multi-molecule chemistry panels | 5 | Which registry systems are ready for broader benchmarks, scaling, and ionization studies? |
+| Multi-molecule chemistry panels | 6 | Which registry systems are ready for broader benchmarks, scaling, and ionization studies? |
 | Default calibration | 3 | Are the package defaults justified by calibration sweeps? |
 | Non-molecule model Hamiltonians | 3 | Does expert-mode Hamiltonian input work beyond chemistry? |
 | QPE calibration and noise | 3 | How sensitive is QPE to ancilla count, evolution time, shots, and noise? |
@@ -23,7 +22,7 @@ committed.
 | VQE H3+ benchmark studies | 2 | How do ansatzes behave on a larger hydrogen ion panel? |
 | QITE / QRTE dynamics | 1 | How does projected real-time evolution compare with exact evolution on H2? |
 
-Total benchmark notebooks: **35**.
+Total benchmark notebooks: **36**.
 
 ## Method Selection Notes
 
@@ -49,6 +48,7 @@ Total benchmark notebooks: **35**.
 
 ### Multi-Molecule Comparisons
 
+- [First excitation in H₂ and LiH](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/comparisons/multi_molecule/Excited_State_Spectrum.ipynb) compares six methods at two optimization budgets across three seeds.
 - `comparisons/multi_molecule/Atomic_Ionization_Energy_Benchmark.ipynb`
 - `comparisons/multi_molecule/Hydrogen_Family_VQE_Benchmark.ipynb`
 - `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb`
@@ -95,37 +95,10 @@ Total benchmark notebooks: **35**.
 - `vqe/H3plus/Ansatz_Comparison_Noiseless.ipynb`
 - `vqe/H3plus/Ansatz_Comparison_Noisy.ipynb`
 
-## Artifact Audit
+## Published artifacts
 
-Observed local generated artifacts:
-
-| Directory | Files | Size | Git status |
-| --- | ---: | ---: | --- |
-| `results/` | 733 JSON files | 6.2 MiB | ignored |
-| `images/` | 3 PNG files | 464 KiB | ignored |
-
-The result cache is useful for local reruns, but it is not clean enough to act
-as a committed benchmark dataset. It still mixes:
-
-- benchmark-style H2, H3+, H4, LiH, and hydrogen-family runs
-- QPE calibration sweeps with hundreds of per-seed/per-configuration JSON files
-- multiple historical cache signatures for similar benchmark configurations
-
-Those generated cache artifacts are expected for local development, but they
-should not be interpreted as a curated benchmark dataset.
-
-The stale smoke/cache result files and orphaned images identified during the
-0.3.23 artifact audit have been removed from the local workspace.
-
-Referenced generated images remaining locally:
-
-- `images/vqe/H2/ansatz_conv_Adam_s0.png`
-- `images/vqe/H2/mapping_comparison_UCCSD_Adam.png`
-- `images/vqe/multi_molecule/low_qubit_benchmark_UCCSD_Adam_jordan_wigner_max10q.png`
-
-## Recommended Cleanup Policy
-
-Keep `results/` and `images/` ignored. Before publishing a benchmark result as
-documentation, promote only curated tables or plots into a reviewed docs asset
-path. Avoid using the raw local cache as a public benchmark source unless it is
-regenerated from a pinned script and validated in CI.
+See [benchmark results](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/RESULTS.md) for the curated figures and tables.
+The [artifact manifest](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/_artifacts/benchmark_manifest.json) links them to
+their source notebooks. Save the relevant notebook outputs before running
+`python scripts/export_benchmark_artifacts.py` from the repository root.
+Keep raw solver caches and local plot directories out of version control.

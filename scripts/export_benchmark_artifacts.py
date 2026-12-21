@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import base64
 import json
-import shutil
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -20,6 +19,30 @@ START = "<!-- benchmark-artifacts:start -->"
 END = "<!-- benchmark-artifacts:end -->"
 
 FIGURE_SPECS = [
+    {
+        "title": "H2 QPE Calibration Map",
+        "notebook": "qpe/H2/Calibration_Decision_Map.ipynb",
+        "cell": 13,
+        "target": FIGURES / "h2_qpe_calibration.png",
+    },
+    {
+        "title": "First Excitation in H2 and LiH",
+        "notebook": "comparisons/multi_molecule/Excited_State_Spectrum.ipynb",
+        "cell": 5,
+        "target": FIGURES / "excited_state_spectrum.png",
+    },
+    {
+        "title": "H2 VarQRTE Convergence",
+        "notebook": "qite/H2/Exact_QRTE_Benchmark.ipynb",
+        "cell": 8,
+        "target": FIGURES / "h2_qrte_convergence.png",
+    },
+    {
+        "title": "H2 Prepared-State QPE",
+        "notebook": "qpe/H2/Calibration_Sweep.ipynb",
+        "cell": 12,
+        "target": FIGURES / "h2_qpe_preparation.png",
+    },
     {
         "title": "LiH Energy and Dipole Errors Along a Bond Stretch",
         "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
@@ -58,26 +81,43 @@ FIGURE_SPECS = [
     },
     {
         "title": "H2 Ansatz Comparison",
-        "source": ROOT / "images/vqe/H2/ansatz_conv_Adam_s0.png",
+        "cell": 17,
         "target": FIGURES / "h2_ansatz_comparison.png",
         "notebook": "vqe/H2/Ansatz_Comparison.ipynb",
     },
     {
         "title": "H2 Mapping Comparison",
-        "source": ROOT / "images/vqe/H2/mapping_comparison_UCCSD_Adam.png",
+        "cell": 4,
         "target": FIGURES / "h2_mapping_comparison_uccsd.png",
         "notebook": "vqe/H2/Mapping_Comparison.ipynb",
     },
     {
         "title": "Low-Qubit VQE Benchmark",
-        "source": ROOT
-        / "images/vqe/multi_molecule/low_qubit_benchmark_UCCSD_Adam_jordan_wigner_max10q.png",
+        "cell": 3,
         "target": FIGURES / "low_qubit_vqe.png",
         "notebook": "comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb",
     },
 ]
 
 TABLE_SPECS = [
+    {
+        "title": "First Excitation in H2 and LiH",
+        "notebook": "comparisons/multi_molecule/Excited_State_Spectrum.ipynb",
+        "cell": 4,
+        "target": "excited_state_spectrum",
+    },
+    {
+        "title": "H2 VarQRTE Convergence",
+        "notebook": "qite/H2/Exact_QRTE_Benchmark.ipynb",
+        "cell": 7,
+        "target": "h2_qrte_convergence",
+    },
+    {
+        "title": "H2 Prepared-State QPE",
+        "notebook": "qpe/H2/Calibration_Sweep.ipynb",
+        "cell": 11,
+        "target": "h2_qpe_preparation",
+    },
     {
         "title": "H2 Equilibrium Bond Length at a Fixed Scan Budget",
         "notebook": "vqe/H2/Finite_Shot_VQE.ipynb",
@@ -288,7 +328,7 @@ def _format_value(value: object) -> str:
     text = str(value)
     if text.lower() in {"nan", "none"}:
         return ""
-    return text.replace("\n", " ").strip()
+    return text.replace("\n", " ").replace("|", r"\|").strip()
 
 
 def _markdown_table(df: pd.DataFrame) -> str:
@@ -307,21 +347,13 @@ def _markdown_table(df: pd.DataFrame) -> str:
 def export_figures() -> list[dict[str, str]]:
     exported: list[dict[str, str]] = []
     for spec in FIGURE_SPECS:
-        source = spec.get("source")
         target = spec["target"]
-        if "cell" in spec:
-            notebook = json.loads((BENCHMARKS / spec["notebook"]).read_text())
-            outputs = notebook["cells"][spec["cell"]]["outputs"]
-            png = next(
-                o["data"]["image/png"]
-                for o in outputs
-                if "image/png" in o.get("data", {})
-            )
-            target.write_bytes(base64.b64decode(png))
-        elif source.exists():
-            shutil.copy2(source, target)
-        elif not target.exists():
-            continue
+        notebook = json.loads((BENCHMARKS / spec["notebook"]).read_text())
+        outputs = notebook["cells"][spec["cell"]]["outputs"]
+        png = next(
+            o["data"]["image/png"] for o in outputs if "image/png" in o.get("data", {})
+        )
+        target.write_bytes(base64.b64decode(png))
         exported.append(
             {
                 "title": str(spec["title"]),

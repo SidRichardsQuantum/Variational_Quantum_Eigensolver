@@ -1,7 +1,7 @@
 # VQE Experiment Studio
 
 An optional, local web interface for composing, running, inspecting, and reusing
-ground-state VQE, ADAPT-VQE, VarQITE, and QPE experiments. The scientific Python package remains the
+ground-state VQE, ADAPT-VQE, VarQITE, H₂ VarQRTE, and QPE experiments. The scientific Python package remains the
 only computational implementation. No generative AI, image generation, frontend
 framework, Node runtime, or web dependency is added to `pip install vqe-pennylane`.
 The studio runs from a source checkout; it is not installed in the Python wheel.
@@ -79,7 +79,7 @@ Host validation, a per-server submission token, a strict JSON body limit, and
 same-origin static assets protect the local submission endpoint. These are not
 user authentication or a multi-user job service.
 
-Choose Ground-state VQE, ADAPT-VQE, VarQITE, or Quantum phase estimation in the method selector. Start with H2 / UCCSD / Adam for VQE. VQE automatically displays the selected optimizer's calibrated step size.
+Choose Ground-state VQE, ADAPT-VQE, VarQITE, VarQRTE, or Quantum phase estimation in the method selector. Start with H2 / UCCSD / Adam for VQE. VQE automatically displays the selected optimizer's calibrated step size.
 Changing optimizer updates that value while it is automatic; editing it creates
 a custom override, and clearing it restores automatic selection. Method changes
 load the new solver's defaults while retaining molecule and mapping. Molecule
@@ -152,6 +152,27 @@ Invocation runtime remains separate. Missing source timings are not estimated.
 A lower energy is not an exact-reference error or proof that the extra work was
 worthwhile. See the reproducible [H2 refinement case study](../more_docs/qite/varqite.md#refinement-case-study)
 for a comparison with independent initialization.
+
+## Replay H₂ real-time evolution
+
+Choose **VarQRTE · H₂ real-time evolution**, set a time step and step count,
+then run the experiment. For example, 40 steps at 0.05 atomic units end at
+time 2. Open **View** to compare the computed energy, ⟨Z₀⟩ and ⟨Z₀Z₁⟩
+with exact evolution. The Pauli operators refer to encoded wires. The final
+plot shows squared state fidelity. Check it alongside maximum energy drift
+because a nearly constant energy can coexist with an inaccurate state.
+
+The composer starts from a seeded circuit at the registry geometry.
+To inspect the VQE-prepared bond quench, run the
+[H₂ benchmark](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/H2/Exact_QRTE_Benchmark.ipynb)
+with the same data directory as Studio. Open any of its five saved VarQRTE
+runs in history. Studio reconstructs the parameter history, checks the
+recorded time grid and energies, and evolves the initial state under the same
+post-quench Hamiltonian by full diagonalization. This comparison supports
+four-qubit H₂ in STO-3G. Other runs retain the saved energy trace.
+**Export JSON** includes the time grid, both sets of observables, fidelity
+and maximum absolute drift in the `trajectory` field. **Re-run** on a Studio
+submission restores its settings and can reuse the solver cache.
 
 ## Compare QPE preparations
 
@@ -254,7 +275,7 @@ Python registries + solver signatures
   cache files are never writable by the worker. Temporary files and chemistry
   scratch output are removed after cleanup. Copying the cache and starting Python
   add overhead, especially for large histories; history indexing remains planned.
-- `studio/history.py`: reads authoritative VQE, VarQITE, and QPE results. It checks the
+- `studio/history.py`: reads authoritative VQE, VarQITE, VarQRTE, and QPE results. It checks the
   solver filenames and current package signatures to exclude other methods
   sharing that directory and obsolete cache schemas. It links returned results
   back to the existing artifact without duplicating problem resolution or
@@ -295,12 +316,16 @@ ADAPT uses `"method": "adapt_vqe"` and settings `pool`, `max_ops`, `grad_tol`,
 metadata rather than an argument to the ADAPT API. Zero `max_ops` evaluates the
 Hartree–Fock reference. `inner_stepsize` must be positive and cannot be automatic.
 
+For `"method": "varqrte"`, choose H₂ and supply positive `steps` and `dt`,
+a `seed`, and an `ansatz` of `StronglyEntanglingLayers` (Studio default) or
+`UCCSD`. The time step uses atomic units.
+
 QPE accepts `n_ancilla`, `t`, `trotter_steps`, `shots`, and `seed` in
 `settings`. A top-level `preparation` object with `artifact` and `digest`
 selects a saved state. Omitting it selects Hartree–Fock.
 
 Omitted fields use Python-derived defaults. `basis` must equal the selected
-registry molecule's basis. Zero steps is allowed for an initial-energy run.
+registry molecule's basis. VQE and VarQITE allow zero steps for an initial-energy run.
 Step size must be positive or null; seed is an integer in NumPy's seed range.
 
 ## Persistence and reproducibility
@@ -352,7 +377,7 @@ such as VarQRTE as energy minimizers.
 Introduced in v0.3.28, the Studio is available only from a source checkout;
 `pip install vqe-pennylane` installs the scientific package without the Studio.
 Queued/running cancellation, isolated worker processes, solver termination
-reporting, VQE → VarQITE refinement, prepared-state QPE, LiH geometry controls,
+reporting, VQE → VarQITE refinement, H₂ VarQRTE replay, prepared-state QPE, LiH geometry controls,
 and sector-aware H₂ state diagnostics are included. The [engineering roadmap](../ROADMAP.md)
 tracks completion criteria and the remaining work.
 Python/NumPy compatibility is tracked as a separate package milestone.

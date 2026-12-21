@@ -917,12 +917,20 @@ exits with a nonzero status on disagreement.
 ```bash
 python -m pip install 'vqe-pennylane[cross-sdk]'
 python -m vqe.cross_sdk hamiltonian --output results/cross_sdk/h2_hamiltonian.json
+python -m vqe.cross_sdk vqd --output results/cross_sdk/h2_vqd.json
 python -m vqe.cross_sdk replay --case toy --output results/cross_sdk/toy.json
 python -m vqe.cross_sdk replay --case h2 --profile-repeats 7 --output results/cross_sdk/h2_vqe.json
 python -m vqe.cross_sdk qpe --profile-repeats 7 --output results/cross_sdk/h2_qpe.json
 ```
 
-The checks compare the H₂ Hamiltonian matrix, frozen VQE energies and states,
+The `vqd` check freezes H₂ UCCSD circuits and compares the noiseless VQD
+squared overlap against the all-zero probability after applying the first
+preparation and the inverse of the second on Aer. The JSON report includes
+the optimized parameters and four pairs covering identical, orthogonal,
+equal-superposition and optimized ground/deflated states. Each control must
+also match its known probability within the absolute tolerance of 1e-9.
+
+The other checks compare the H₂ Hamiltonian matrix, frozen VQE energies and states,
 and the H₂ QPE ancilla distribution and decoded energy. On `replay` and `qpe`,
 `--profile-repeats N` adds one warm-up and N timed analytic executions per
 simulator (N ≥ 2). Reports include individual timings, gate counts, and the

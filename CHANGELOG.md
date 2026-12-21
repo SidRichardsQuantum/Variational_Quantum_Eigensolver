@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.3.40] - December 21, 2026
+
+- Compare first-excitation estimates from VQD, SSVQE, QSE, LR-VQE,
+  EOM-VQE and EOM-QSE on H₂ and LiH. Report energy errors separately
+  from state assignments across three seeds and two optimization budgets.
+- Validate the H₂ VQD overlap penalty against Qiskit Aer with the optional
+  `python -m vqe.cross_sdk vqd` check and include it in cross-SDK CI.
+- Run H₂ VarQRTE in Studio, compare saved trajectories with exact evolution
+  on the recorded time grid and export observables and fidelity as JSON.
+- Benchmark five VarQRTE time steps for an H₂ bond quench. Compare energy
+  drift, observable errors, fidelity and the cost of trajectory reconstruction.
+- Compare Hartree–Fock, VQE and VarQITE preparations for H₂ QPE across
+  phase resolutions and Trotter budgets. Report ground-subspace overlap,
+  finite-shot confidence intervals and simulator costs.
+- Improve spectrum plots, convergence traces, seed uncertainty plots and
+  QPE heatmap contrast. Export curated figures from saved notebook outputs.
+- Clarify cache behavior, optimizer feedback and prebuilt Hamiltonian inputs
+  in the architecture diagrams.
+
 ## [0.3.39] - December 13, 2026
 
 - Add VarQRTE trajectory replay for observable expectations and fidelity on

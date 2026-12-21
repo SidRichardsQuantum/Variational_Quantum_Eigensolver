@@ -7,7 +7,7 @@ import math
 from common.geometry import generate_geometry
 from common.molecules import MOLECULES
 from common.persist import to_serializable
-from qite.core import run_qite
+from qite.core import run_qite, run_qrte
 from qpe.core import run_qpe
 from vqe.adapt import run_adapt_vqe
 from vqe.ansatz import ANSATZES
@@ -21,12 +21,16 @@ ADAPT_DEFAULTS = {
 QITE_DEFAULTS = {
     k: p.default for k, p in inspect.signature(run_qite).parameters.items()
 }
+QRTE_DEFAULTS = {
+    k: p.default for k, p in inspect.signature(run_qrte).parameters.items()
+}
 QPE_DEFAULTS = {k: p.default for k, p in inspect.signature(run_qpe).parameters.items()}
 METHODS = {
     "vqe": "Ground-state VQE",
     "adapt_vqe": "ADAPT-VQE",
     "varqite": "VarQITE",
     "qpe": "Quantum phase estimation",
+    "varqrte": "VarQRTE · H₂ real-time evolution",
 }
 API_NAMES = {"ansatz": "ansatz_name", "optimizer": "optimizer_name"}
 
@@ -38,6 +42,7 @@ def catalogue():
             "adapt_vqe": ADAPT_DEFAULTS,
             "varqite": QITE_DEFAULTS,
             "qpe": QPE_DEFAULTS,
+            "varqrte": QRTE_DEFAULTS,
         }[method]
 
         def field(group, name, label, kind, help_text, **extra):
@@ -133,6 +138,45 @@ def catalogue():
                     **options,
                 )
             )
+        if method == "varqrte":
+            fields = [f for f in fields if not f.get("for_molecule")]
+            fields[0]["values"] = ["H2"]
+            return fields + [
+                field(
+                    "settings",
+                    "ansatz",
+                    "Ansatz",
+                    "enum",
+                    "Seeded initial state for real-time propagation.",
+                    default="StronglyEntanglingLayers",
+                    values=["StronglyEntanglingLayers", "UCCSD"],
+                ),
+                field(
+                    "settings",
+                    "steps",
+                    "Real-time steps",
+                    "integer",
+                    "Number of evolution updates.",
+                    minimum=1,
+                ),
+                field(
+                    "settings",
+                    "dt",
+                    "Time step (a.u.)",
+                    "number",
+                    "Physical time per update in atomic units.",
+                    exclusive_minimum=0,
+                ),
+                field(
+                    "settings",
+                    "seed",
+                    "Seed",
+                    "integer",
+                    "Initial circuit seed.",
+                    minimum=0,
+                    maximum=2**32 - 1,
+                ),
+            ]
         if method == "qpe":
             return fields + [
                 field(
@@ -608,9 +652,10 @@ def execute(experiment, *, progress_callback=None):
         "adapt_vqe": run_adapt_vqe,
         "varqite": run_qite,
         "qpe": run_qpe,
+        "varqrte": run_qrte,
     }[config["method"]]
     kwargs = to_kwargs(config)
-    if progress_callback is not None and config["method"] != "qpe":
+    if progress_callback is not None and config["method"] not in {"qpe", "varqrte"}:
         kwargs["progress_callback"] = progress_callback
     return runner(**kwargs)
 

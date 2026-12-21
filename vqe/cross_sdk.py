@@ -1,4 +1,4 @@
-"""Optional analytic checks for small VQE and QPE workloads against Qiskit Aer."""
+"""Optional analytic checks for small VQE, VQD and QPE workloads against Qiskit Aer."""
 
 from __future__ import annotations
 
@@ -286,8 +286,97 @@ def _qpe_comparison(problem, repeats):
     return report
 
 
-def validate(case, *, replay=False, qpe=False, profile_repeats=0):
+def _vqd_comparison(problem, qiskit_wires):
+    """Compare the VQD overlap term with independent inverse-circuit replay."""
+    from vqe.vqd import _state_overlap_metric, run_vqd
+
+    run = run_vqd(
+        molecule="H2",
+        **solver_inputs(problem),
+        ansatz_name="UCCSD",
+        optimizer_name="Adam",
+        steps=60,
+        stepsize=0.15,
+        seed=0,
+        num_states=2,
+        beta=4,
+        beta_start=4,
+        plot=False,
+        force=True,
+    )
+    node = make_state_qnode(
+        make_device(4),
+        get_ansatz("UCCSD"),
+        4,
+        symbols=problem.symbols,
+        coordinates=problem.coordinates,
+        basis=problem.basis,
+        reference_state=problem.reference_state,
+    )
+    # Two singles followed by one double excitation of the HF determinant.
+    parameters = {
+        "HF": [0.0, 0.0, 0.0],
+        "double": [0.0, 0.0, np.pi],
+        "balanced": [0.0, 0.0, np.pi / 2],
+        "ground": run["final_params"][0],
+        "deflated": run["final_params"][1],
+    }
+    states, circuits = {}, {}
+    for name, values in parameters.items():
+        params = np.asarray(values)
+        states[name] = node(params)
+        tape = qml.workflow.construct_tape(node)(params)
+        circuit, _ = _export_tape(tape, qiskit_wires)
+        native = QiskitAerBackend().build_native_circuit(
+            BenchmarkSpec(name, problem.num_qubits, {}, circuit)
+        )
+        native.remove_final_measurements()
+        circuits[name] = native
+
+    backend = AerSimulator(method="statevector")
+    checks = []
+    for first, second, expected in (
+        ("ground", "ground", 1.0),
+        ("HF", "double", 0.0),
+        ("HF", "balanced", 0.5),
+        ("ground", "deflated", None),
+    ):
+        pair = circuits[first].compose(circuits[second].inverse())
+        pair.save_statevector()
+        state = backend.run(pair, shots=None).result().get_statevector()
+        probability = float(abs(state.data[0]) ** 2)
+        metric = float(
+            _state_overlap_metric(states[first], states[second], noisy=False)
+        )
+        delta = abs(probability - metric)
+        checks.append(
+            dict(
+                first=first,
+                second=second,
+                expected=expected,
+                pennylane_overlap_squared=metric,
+                aer_zero_probability=probability,
+                absolute_difference=delta,
+                passed=delta <= ATOL
+                and (
+                    expected is None
+                    or max(abs(metric - expected), abs(probability - expected)) <= ATOL
+                ),
+            )
+        )
+    return dict(
+        parameters=parameters,
+        solver_config=run["config"],
+        shots=None,
+        pairs=checks,
+        passed=all(item["passed"] for item in checks),
+    )
+
+
+def validate(case, *, replay=False, qpe=False, vqd=False, profile_repeats=0):
     """Build a fresh workload and return a JSON-serializable comparison report."""
+    if vqd and case != "h2":
+        raise ValueError("VQD validation requires H2")
     if profile_repeats and (profile_repeats < 2 or not (replay or qpe)):
         raise ValueError("Profiling needs replay or qpe and at least two repetitions")
     start = perf_counter()
@@ -353,6 +442,9 @@ def validate(case, *, replay=False, qpe=False, profile_repeats=0):
             problem, ansatz, qiskit_wires, operator, matrix, repeats
         )
         report["passed"] &= report["replay"]["passed"]
+    if vqd:
+        report["vqd"] = _vqd_comparison(problem, qiskit_wires)
+        report["passed"] &= report["vqd"]["passed"]
     if qpe:
         report["qpe"] = _qpe_comparison(problem, repeats)
         report["passed"] &= report["qpe"]["passed"]
@@ -361,7 +453,7 @@ def validate(case, *, replay=False, qpe=False, profile_repeats=0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("check", choices=["hamiltonian", "replay", "qpe"])
+    parser.add_argument("check", choices=["hamiltonian", "replay", "qpe", "vqd"])
     parser.add_argument("--case", choices=["h2", "toy"], default="h2")
     parser.add_argument(
         "--profile-repeats",
@@ -372,13 +464,16 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.profile_repeats is not None and (
-        args.profile_repeats < 2 or args.check == "hamiltonian"
+        args.profile_repeats < 2 or args.check not in {"qpe", "replay"}
     ):
         parser.error("--profile-repeats requires replay or qpe and N >= 2")
+    if args.check == "vqd" and args.case != "h2":
+        parser.error("vqd requires --case h2")
     report = validate(
         args.case,
         replay=args.check == "replay",
         qpe=args.check == "qpe",
+        vqd=args.check == "vqd",
         profile_repeats=args.profile_repeats or 0,
     )
     payload = json.dumps(report, indent=2, allow_nan=False)

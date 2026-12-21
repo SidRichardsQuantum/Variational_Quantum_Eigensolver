@@ -33,6 +33,145 @@ def _pyplot():
     return plt
 
 
+def _plot_response(exact_evals, result, method, molecule_label, show, save, title):
+    """Keep degenerate exact levels visible and label coincident estimates separately."""
+    import numpy as np
+
+    plt = _pyplot()
+    exact = np.sort(np.asarray(exact_evals, dtype=float).ravel())
+    estimates = np.asarray(result["eigenvalues"], dtype=float).ravel()
+    nearest = [int(np.argmin(abs(exact - e))) for e in estimates]
+    levels = exact[: max(10, max(nearest, default=0) + 6)]
+    ref = (
+        result.get("diagnostics", {}).get("reference")
+        or result.get("config", {}).get("vqe_reference")
+        or {}
+    )
+    fig, ax = plt.subplots(figsize=(10, 4.8), layout="constrained")
+    indices = np.arange(len(levels))
+    ax.hlines(levels, indices - 0.33, indices + 0.33, lw=3, label="Exact", zorder=3)
+    ax.axhline(
+        result["reference_energy"], color="#757575", ls="--", label="VQE reference"
+    )
+    # Give repeated estimates their own horizontal offsets within each level.
+    for j, i in enumerate(sorted(set(nearest))):
+        group = estimates[np.array(nearest) == i]
+        for k, e in enumerate(group):
+            x = i + 0.6 * ((k + 0.5) / len(group) - 0.5)
+            ax.plot(
+                x,
+                e,
+                "x",
+                ms=9,
+                mew=2,
+                color="#b13825",
+                zorder=4,
+                label=method if j == k == 0 else None,
+            )
+            ax.plot([x, x], [levels[i], e], color="#b13825", lw=1)
+            ax.annotate(
+                f"{abs(e-levels[i]):.1e}",
+                (x, e),
+                xytext=(0, 9 + 12 * k if e >= levels[i] - 1e-10 else -17 - 12 * k),
+                textcoords="offset points",
+                ha="center",
+                fontsize=8,
+            )
+    ax.set(
+        xticks=indices,
+        xlabel="Nearest exact level index  ·  labels show absolute error (Ha)",
+        ylabel="Energy (Ha)",
+        title=title or f"{format_molecule_title(molecule_label)} spectrum · {method}",
+    )
+    ax.margins(y=0.2)
+    ax.legend(loc="upper left", bbox_to_anchor=(1, 1))
+    ax.grid(axis="y", alpha=0.2)
+    if save:
+        filename = build_filename(
+            topic=method.lower().replace("-", "_") + "_spectrum",
+            ansatz=ref.get("ansatz"),
+            optimizer=ref.get("optimizer"),
+            seed=ref.get("seed"),
+            multi_seed=False,
+        )
+        save_plot(filename, kind="vqe", molecule=molecule_label, show=show)
+    elif show:
+        plt.show()
+    else:
+        plt.close(fig)
+
+
+def plot_error_points(ax, labels, means, deviations):
+    """Log-scale mean absolute errors with one seed standard deviation."""
+    import numpy as np
+
+    means = np.asarray(means, dtype=float)
+    deviations = np.asarray(deviations, dtype=float)
+    lower = means - deviations
+    positive = np.concatenate([means, lower, means + deviations])
+    positive = positive[positive > 0]
+    floor = positive.min() / 4 if positive.size else 1e-12
+    x = np.arange(len(labels))
+    ax.set_yscale("log")
+    # Equal errors (including a single zero) need a finite log-scale range.
+    bottom = np.maximum(lower, floor).min()
+    top = np.maximum(means + deviations, floor).max()
+    if top <= 1.01 * bottom:
+        ax.set_ylim(bottom / 2, top * 2)
+    ax.set_xticks(x, labels)
+    ax.errorbar(
+        x,
+        np.maximum(means, floor),
+        yerr=[
+            np.maximum(means, floor) - np.maximum(lower, floor),
+            np.maximum(means + deviations, floor) - np.maximum(means, floor),
+        ],
+        fmt="none",
+        capsize=4,
+        color="#943b54",
+    )
+    mask = means > 0
+    ax.scatter(x[mask], means[mask], color="#943b54", label="Mean ± 1 SD", zorder=3)
+    for condition, marker, label in [
+        (~mask, "x", "Zero mean"),
+        (mask & (lower <= 0), "v", "Interval reaches zero"),
+    ]:
+        if condition.any():
+            ax.scatter(
+                x[condition],
+                np.full(condition.sum(), floor),
+                marker=marker,
+                color="#142c45",
+                label=label + " (axis floor)",
+                zorder=4,
+            )
+    ax.set(ylabel="Absolute error (Ha)", title="Error relative to exact ground energy")
+    ax.grid(axis="y", alpha=0.25)
+    ax.legend(fontsize=8)
+
+
+def plot_energy_traces(ax, traces, exact=None):
+    """Stagger markers to distinguish coincident optimization histories."""
+    for i, (label, values) in enumerate(traces.items()):
+        ax.plot(
+            values,
+            label=label,
+            ls=("-", "--", "-.", ":")[i % 4],
+            marker=("o", "s", "^", "D")[i % 4],
+            ms=4,
+            markevery=(2 * i, 2 * len(traces)),
+        )
+    if exact is not None:
+        ax.axhline(
+            exact,
+            color="#242424",
+            ls=(0, (5, 3)),
+            lw=1.3,
+            label=f"Exact ground ({exact:.6f} Ha)",
+            zorder=1,
+        )
+
+
 def plot_lr_vqe_spectrum(
     exact_evals,
     lr_result: dict,
@@ -42,96 +181,7 @@ def plot_lr_vqe_spectrum(
     save: bool = False,
     title: str | None = None,
 ):
-    import matplotlib.pyplot as _plt
-    import numpy as _np
-
-    exact_evals = _np.asarray(exact_evals, dtype=float).ravel()
-    E0 = float(lr_result["reference_energy"])
-    lr_energies = _np.asarray(lr_result["eigenvalues"], dtype=float).ravel()
-
-    ref = (lr_result.get("diagnostics", {}) or {}).get("reference", {}) or {}
-    ansatz = ref.get("ansatz", None)
-    optimizer = ref.get("optimizer", None)
-    seed = ref.get("seed", None)
-
-    nearest_idx, nearest_E, nearest_err = [], [], []
-    for E in lr_energies:
-        diffs = _np.abs(exact_evals - float(E))
-        j = int(_np.argmin(diffs))
-        nearest_idx.append(j)
-        nearest_E.append(float(exact_evals[j]))
-        nearest_err.append(float(diffs[j]))
-
-    max_j = max(nearest_idx, default=0)
-    m_show = int(max(10, max_j + 6))
-    exact_show = _np.asarray(exact_evals[:m_show], dtype=float)
-
-    _plt.figure(figsize=(10, 4.2))
-
-    x_exact = _np.arange(exact_show.size)
-    _plt.vlines(
-        x_exact,
-        ymin=float(exact_show.min()),
-        ymax=exact_show,
-        linewidth=2,
-        label="Exact eigenvalues",
-    )
-
-    _plt.axhline(E0, linestyle="--", linewidth=1.5, label="VQE reference E0")
-
-    if lr_energies.size:
-        _plt.scatter(
-            nearest_idx,
-            lr_energies,
-            s=70,
-            marker="x",
-            color="red",
-            label="LR-VQE: E0 + ω",
-        )
-
-        for x, E_lr, E_ex in zip(nearest_idx, lr_energies, nearest_E):
-            _plt.plot([x, x], [E_ex, E_lr], linewidth=1)
-
-        for x, E_lr, dE in zip(nearest_idx, lr_energies, nearest_err):
-            _plt.annotate(
-                f"|ΔE|={float(dE):.1e}",
-                (float(x), float(E_lr)),
-                textcoords="offset points",
-                xytext=(0, 8),
-                ha="center",
-                fontsize=8,
-            )
-
-    molecule_title = format_molecule_title(molecule_label)
-
-    if title is None:
-        suffix = None
-        if ansatz is not None or optimizer is not None:
-            suffix = f"{optimizer}, {ansatz}" if optimizer is not None else f"{ansatz}"
-        title = _safe_title(f"{molecule_title} spectrum: exact vs LR-VQE", suffix)
-
-    _plt.title(title)
-    _plt.xlabel("Eigenvalue level index")
-    _plt.ylabel("Energy (Ha)")
-    _plt.grid(True, alpha=0.3)
-    _plt.xlim(-0.8, exact_show.size - 0.2)
-    _plt.legend()
-    _plt.tight_layout()
-
-    if save:
-        fname = build_filename(
-            topic="lr_vqe_spectrum",
-            ansatz=ansatz,
-            optimizer=optimizer,
-            seed=seed,
-            multi_seed=False,
-        )
-        save_plot(fname, kind="vqe", molecule=molecule_label, show=(show or save))
-
-    if show or save:
-        _plt.show()
-    else:
-        _plt.close()
+    _plot_response(exact_evals, lr_result, "LR-VQE", molecule_label, show, save, title)
 
 
 def plot_eom_vqe_spectrum(
@@ -143,96 +193,9 @@ def plot_eom_vqe_spectrum(
     save: bool = False,
     title: str | None = None,
 ):
-    import matplotlib.pyplot as _plt
-    import numpy as _np
-
-    exact_evals = _np.asarray(exact_evals, dtype=float).ravel()
-    E0 = float(eom_result["reference_energy"])
-    eom_energies = _np.asarray(eom_result["eigenvalues"], dtype=float).ravel()
-
-    ref = (eom_result.get("diagnostics", {}) or {}).get("reference", {}) or {}
-    ansatz = ref.get("ansatz", None)
-    optimizer = ref.get("optimizer", None)
-    seed = ref.get("seed", None)
-
-    nearest_idx, nearest_E, nearest_err = [], [], []
-    for E in eom_energies:
-        diffs = _np.abs(exact_evals - float(E))
-        j = int(_np.argmin(diffs))
-        nearest_idx.append(j)
-        nearest_E.append(float(exact_evals[j]))
-        nearest_err.append(float(diffs[j]))
-
-    max_j = max(nearest_idx, default=0)
-    m_show = int(max(10, max_j + 6))
-    exact_show = _np.asarray(exact_evals[:m_show], dtype=float)
-
-    _plt.figure(figsize=(10, 4.2))
-
-    x_exact = _np.arange(exact_show.size)
-    _plt.vlines(
-        x_exact,
-        ymin=float(exact_show.min()),
-        ymax=exact_show,
-        linewidth=2,
-        label="Exact eigenvalues",
+    _plot_response(
+        exact_evals, eom_result, "EOM-VQE", molecule_label, show, save, title
     )
-
-    _plt.axhline(E0, linestyle="--", linewidth=1.5, label="VQE reference E0")
-
-    if eom_energies.size:
-        _plt.scatter(
-            nearest_idx,
-            eom_energies,
-            s=70,
-            marker="x",
-            color="red",
-            label="EOM-VQE: E0 + ω",
-        )
-
-        for x, E_eom, E_ex in zip(nearest_idx, eom_energies, nearest_E):
-            _plt.plot([x, x], [E_ex, E_eom], linewidth=1)
-
-        for x, E_eom, dE in zip(nearest_idx, eom_energies, nearest_err):
-            _plt.annotate(
-                f"|ΔE|={float(dE):.1e}",
-                (float(x), float(E_eom)),
-                textcoords="offset points",
-                xytext=(0, 8),
-                ha="center",
-                fontsize=8,
-            )
-
-    molecule_title = format_molecule_title(molecule_label)
-
-    if title is None:
-        suffix = None
-        if ansatz is not None or optimizer is not None:
-            suffix = f"{optimizer}, {ansatz}" if optimizer is not None else f"{ansatz}"
-        title = _safe_title(f"{molecule_title} spectrum: exact vs EOM-VQE", suffix)
-
-    _plt.title(title)
-    _plt.xlabel("Eigenvalue level index")
-    _plt.ylabel("Energy (Ha)")
-    _plt.grid(True, alpha=0.3)
-    _plt.xlim(-0.8, exact_show.size - 0.2)
-    _plt.legend()
-    _plt.tight_layout()
-
-    if save:
-        fname = build_filename(
-            topic="eom_vqe_spectrum",
-            ansatz=ansatz,
-            optimizer=optimizer,
-            seed=seed,
-            multi_seed=False,
-        )
-        save_plot(fname, kind="vqe", molecule=molecule_label, show=(show or save))
-
-    if show or save:
-        _plt.show()
-    else:
-        _plt.close()
 
 
 def plot_eom_qse_spectrum(
@@ -244,103 +207,9 @@ def plot_eom_qse_spectrum(
     save: bool = False,
     title: str | None = None,
 ):
-    import matplotlib.pyplot as _plt
-    import numpy as _np
-
-    exact_evals = _np.asarray(exact_evals, dtype=float).ravel()
-    E0 = float(eom_qse_result["reference_energy"])
-    eom_energies = _np.asarray(eom_qse_result["eigenvalues"], dtype=float).ravel()
-
-    ref = (eom_qse_result.get("diagnostics", {}) or {}).get("reference", {}) or {}
-    # EOM-QSE currently stores reference details in config, not diagnostics; keep consistent fallback.
-    if not ref:
-        cfg_ref = (eom_qse_result.get("config", {}) or {}).get(
-            "vqe_reference", {}
-        ) or {}
-        ref = cfg_ref
-
-    ansatz = ref.get("ansatz", None)
-    optimizer = ref.get("optimizer", None)
-    seed = ref.get("seed", None)
-
-    nearest_idx, nearest_E, nearest_err = [], [], []
-    for E in eom_energies:
-        diffs = _np.abs(exact_evals - float(E))
-        j = int(_np.argmin(diffs))
-        nearest_idx.append(j)
-        nearest_E.append(float(exact_evals[j]))
-        nearest_err.append(float(diffs[j]))
-
-    max_j = max(nearest_idx, default=0)
-    m_show = int(max(10, max_j + 6))
-    exact_show = _np.asarray(exact_evals[:m_show], dtype=float)
-
-    _plt.figure(figsize=(10, 4.2))
-
-    x_exact = _np.arange(exact_show.size)
-    _plt.vlines(
-        x_exact,
-        ymin=float(exact_show.min()),
-        ymax=exact_show,
-        linewidth=2,
-        label="Exact eigenvalues",
+    _plot_response(
+        exact_evals, eom_qse_result, "EOM-QSE", molecule_label, show, save, title
     )
-
-    _plt.axhline(E0, linestyle="--", linewidth=1.5, label="VQE reference E0")
-
-    if eom_energies.size:
-        _plt.scatter(
-            nearest_idx,
-            eom_energies,
-            s=70,
-            marker="x",
-            color="red",
-            label="EOM-QSE: E0 + ω",
-        )
-
-        for x, E_eom, E_ex in zip(nearest_idx, eom_energies, nearest_E):
-            _plt.plot([x, x], [E_ex, E_eom], linewidth=1)
-
-        for x, E_eom, dE in zip(nearest_idx, eom_energies, nearest_err):
-            _plt.annotate(
-                f"|ΔE|={float(dE):.1e}",
-                (float(x), float(E_eom)),
-                textcoords="offset points",
-                xytext=(0, 8),
-                ha="center",
-                fontsize=8,
-            )
-
-    molecule_title = format_molecule_title(molecule_label)
-
-    if title is None:
-        suffix = None
-        if ansatz is not None or optimizer is not None:
-            suffix = f"{optimizer}, {ansatz}" if optimizer is not None else f"{ansatz}"
-        title = _safe_title(f"{molecule_title} spectrum: exact vs EOM-QSE", suffix)
-
-    _plt.title(title)
-    _plt.xlabel("Eigenvalue level index")
-    _plt.ylabel("Energy (Ha)")
-    _plt.grid(True, alpha=0.3)
-    _plt.xlim(-0.8, exact_show.size - 0.2)
-    _plt.legend()
-    _plt.tight_layout()
-
-    if save:
-        fname = build_filename(
-            topic="eom_qse_spectrum",
-            ansatz=ansatz,
-            optimizer=optimizer,
-            seed=seed,
-            multi_seed=False,
-        )
-        save_plot(fname, kind="vqe", molecule=molecule_label, show=(show or save))
-
-    if show or save:
-        _plt.show()
-    else:
-        _plt.close()
 
 
 def plot_convergence(
@@ -457,10 +326,10 @@ def plot_ansatz_comparison(
     plt = _pyplot()
     molecule_title = format_molecule_title(molecule)
     plt.figure(figsize=(8, 5))
-    min_len = min(len(v) for v in results.values())
+    from common import get_exact_spectrum
 
-    for ans, energies in results.items():
-        plt.plot(range(min_len), energies[:min_len], label=ans)
+    exact = get_exact_spectrum(molecule, k=1)[0] if molecule == "H2" else None
+    plot_energy_traces(plt.gca(), results, exact)
 
     plt.title(_safe_title(molecule_title, f"VQE Ansatz Comparison ({optimizer})"))
     plt.xlabel("Iteration")

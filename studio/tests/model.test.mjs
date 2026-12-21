@@ -8,6 +8,8 @@ import {
   syncRegistry,
   comparisonData,
   runProgress,
+  curveAxis,
+  methodLabel,
   fieldValue,
 } from "../static/model.mjs";
 const method = {
@@ -184,4 +186,19 @@ test("refinement metrics include preparation cost on cache hits and omit missing
   delete row.result.initialization.provenance.compute_runtime_s;
   values = Object.fromEntries(metrics(row));
   assert.ok(!("Combined VQE + VarQITE compute runtime (s)" in values));
+});
+
+test("VarQRTE summaries use recorded physical time and trajectory diagnostics", () => {
+  const row = {
+    method: "varqrte",
+    result: {times: [0, 0.125, 0.25], dt: 0.125, energies: [-1, -1, -1]},
+    trajectory: {fidelity: [1, 0.98, 0.99], max_drift_Ha: 0},
+  };
+  assert.equal(methodLabel(row), "VarQRTE");
+  assert.equal(curveAxis(row), "Physical time (a.u.)");
+  const summary = Object.fromEntries(metrics(row));
+  assert.equal(summary["Final time (a.u.)"], 0.25);
+  assert.equal(summary["Real-time steps"], 2);
+  assert.equal(Number(summary["Minimum fidelity"]), 0.98);
+  assert.equal(Number(summary["Maximum energy drift (Ha)"]), 0);
 });

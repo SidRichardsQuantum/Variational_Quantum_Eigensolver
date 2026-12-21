@@ -484,10 +484,37 @@ def main():
                 expect(page.locator("#preview-result")).to_have_text(
                     "Hubbard dimer · 4 qubits"
                 )
+                page.locator("#method").select_option("varqrte")
+                page.locator('[name="settings.steps"]').fill("2")
+                page.locator('[name="settings.dt"]').fill("0.125")
+                page.locator("#run").click()
+                expect(page.locator(".card .completed")).to_have_count(
+                    14, timeout=120000
+                )
+                page.reload()
+                first.get_by_role("button", name="View", exact=True).click()
+                detail = page.locator("#detail-content")
+                expect(detail.locator("figure")).to_have_count(4)
+                expect(detail).to_contain_text("Physical time (a.u.)")
+                expect(detail).to_contain_text("⟨Z₀Z₁⟩")
+                with page.expect_download() as download:
+                    page.get_by_role("button", name="Export JSON").click()
+                trajectory = json.loads(Path(download.value.path()).read_text())[
+                    "trajectory"
+                ]
+                assert trajectory["times_au"] == [0, 0.125, 0.25]
+                assert abs(trajectory["fidelity"][0] - 1) < 1e-10
+                assert len(trajectory["exact"]["Z0"]) == 3
+                detail.get_by_role("button", name="Re-run", exact=True).click()
+                page.locator("#run").click()
+                expect(page.locator(".card .completed")).to_have_count(
+                    15, timeout=120000
+                )
+                expect(first.locator("dd").filter(has_text="Yes")).to_have_count(1)
                 assert errors == [], errors
                 browser.close()
                 print(
-                    "Browser smoke passed: VQE/ADAPT/VarQITE, prepared-state QPE, refinement/source comparison, live progress, queued/running cancellation, comparisons, detail/export, restoration, cache reuse, reload, mobile, no JS errors."
+                    "Browser smoke passed: VQE/ADAPT/VarQITE/VarQRTE, prepared-state QPE, refinement/source comparison, live progress, queued/running cancellation, comparisons, detail/export, restoration, cache reuse, reload, mobile, no JS errors."
                 )
         finally:
             (control / "release").touch()

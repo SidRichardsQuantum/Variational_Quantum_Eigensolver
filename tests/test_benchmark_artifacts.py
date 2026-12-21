@@ -275,3 +275,64 @@ def test_exporter_is_idempotent() -> None:
     )
 
     assert snapshot() == before
+
+
+def test_h2_quench_fixed_duration():
+    grid = pd.read_csv(ARTIFACTS / "tables/h2_qrte_convergence.csv")
+    assert grid.steps.tolist() == [10, 20, 40, 80, 160]
+    np.testing.assert_allclose(grid.steps * grid.dt, 2)
+    np.testing.assert_allclose(grid.solver_s + grid.replay_s, grid.total_s)
+    assert not grid.cached.any()
+    assert grid.min_fidelity.between(0.999995, 1).all()
+    assert (grid.max_Z0_error < 5e-6).all()
+    assert (grid.max_Z0Z1_error < 1e-10).all()
+    assert grid.max_drift_Ha.is_monotonic_decreasing
+
+
+def test_h2_prepared_qpe_statistics():
+    from scipy.stats import binomtest
+
+    grid = pd.read_csv(ARTIFACTS / "tables/h2_qpe_preparation.csv")
+    assert set(grid.bits) == {3, 4, 5}
+    assert set(grid.trotter) == {1, 2, 4}
+    assert len(grid) == grid.seed.nunique() == 27
+    assert not grid.cached.any()
+    for _, block in grid.groupby(["bits", "trotter"]):
+        assert set(block.method) == {"HF", "VQE", "VarQITE"}
+        assert block.target.nunique() == 1
+    assert grid.overlap.between(0, 1).all()
+    assert grid.analytic.between(0, 1).all()
+    np.testing.assert_allclose(grid.hits / grid.shots, grid.probability)
+    np.testing.assert_allclose(grid.prep_s + grid.qpe_s, grid.total_s, atol=1.1e-6)
+    for row in grid.itertuples():
+        interval = binomtest(row.hits, row.shots).proportion_ci(method="wilson")
+        np.testing.assert_allclose(interval, [row.low95, row.high95], atol=1e-6)
+
+
+def test_excited_state_panel_distinguishes_energy_from_assignment():
+    data = pd.read_csv(ARTIFACTS / "tables/excited_state_spectrum.csv")
+    assert set(data.method) == {"VQD", "SSVQE", "QSE", "LR-VQE", "EOM-VQE", "EOM-QSE"}
+    assert set(data.molecule) == {"H2", "LiH"}
+    assert set(data.seed) == {0, 1, 2}
+    assert set(data.steps) == {30, 60}
+    assert len(data) == 72
+    assert not data.duplicated(["method", "molecule", "seed", "steps"]).any()
+    np.testing.assert_allclose(data.gap_Ha, data.excited_Ha - data.ground_Ha)
+    np.testing.assert_allclose(
+        data.gap_error_mHa, 1000 * abs(data.gap_Ha - data.exact_gap_Ha), atol=1e-10
+    )
+    prepared = data.method.isin(["VQD", "SSVQE", "QSE"])
+    assert (
+        data.loc[~prepared, ["E1_weight", "variance_Ha2", "missed_E1"]]
+        .isna()
+        .all()
+        .all()
+    )
+    assert (data.loc[~prepared, "assignment"] == "unverified").all()
+    states = data[prepared]
+    np.testing.assert_allclose(states.particle_number, 2)
+    np.testing.assert_allclose(states.sector_weight, 1)
+    assert (states.missed_E1 == (states.E1_weight < 0.9)).all()
+    qse = states[states.method == "QSE"]
+    assert (qse.loc[qse.molecule == "H2", "assignment"] == "E3").all()
+    assert (qse.loc[qse.molecule == "LiH", "assignment"] == "E1").all()

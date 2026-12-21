@@ -24,7 +24,7 @@ The fast matrix exercises NumPy 1.x and 2.x on every run.
 Pushing a tag runs the same lint, Python 3.10/3.11/3.12/3.13 tests, full integration
 tests, package validation, Studio browser checks, and docs build used by CI.
 The tests workflow also installs the optional cross-SDK extra on Python 3.12,
-runs the VQE and QPE comparisons, and uploads their JSON reports.
+runs the VQE, VQD overlap and QPE comparisons, and uploads their JSON reports.
 Publishing waits for all of them. The tag must exactly match
 `v<project.version>` and its commit must be reachable from `main`.
 Manual publishing must also select a matching tag, not a branch.
@@ -68,15 +68,25 @@ changes first: `git add .` includes all non-ignored changes.
 
   git add .
   git commit -m "Release v$VERSION"
-  git tag -a "v$VERSION" -m "Release v$VERSION"
-  git push --atomic origin main "refs/tags/v$VERSION"
+  git push origin main
+  git rev-parse HEAD
 )
 ```
 
-The atomic push updates the branch and tag together or neither. If branch
-protection requires a pull request, merge the release changes through that
-process first, then tag and push the validated merge commit instead.
-A failed push leaves the local commit and tag available for inspection.
+Check the GitHub Actions runs for the printed commit, including full integration
+tests and the Pages build. If branch protection requires a pull request, use the
+validated merge commit on `main`. After all checks pass, set `RELEASE_SHA` to
+the verified commit and run the following from that checkout.
+
+```bash
+(
+  set -euo pipefail
+  test "$(git rev-parse HEAD)" = "${RELEASE_SHA:?Set RELEASE_SHA to the validated commit}"
+  VERSION=$(python -c 'import tomllib, pathlib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')
+  git tag -a "v$VERSION" "$RELEASE_SHA" -m "Release v$VERSION"
+  git push origin "refs/tags/v$VERSION"
+)
+```
 
 Tool versions come from `.[dev]`, matching CI. Installing `black[jupyter]` is
 unnecessary with the current configuration: Black explicitly excludes notebooks.

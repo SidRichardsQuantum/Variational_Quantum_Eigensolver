@@ -65,7 +65,7 @@ jobs:
           python -m pytest -q --durations=15
 
   cross-sdk:
-    name: VQE and QPE cross-simulator checks
+    name: VQE, VQD and QPE cross-simulator checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -79,9 +79,10 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: python -m pip install ".[cross-sdk]"
-      - name: Check the Hamiltonian, frozen VQE states and QPE ancillas
+      - name: Check the Hamiltonian, frozen VQE states, VQD overlaps and QPE ancillas
         run: |
           python -m vqe.cross_sdk hamiltonian --output results/cross_sdk/h2_hamiltonian.json
+          python -m vqe.cross_sdk vqd --output results/cross_sdk/h2_vqd.json
           python -m vqe.cross_sdk replay --case toy --profile-repeats 3 --output results/cross_sdk/toy.json
           python -m vqe.cross_sdk replay --case h2 --profile-repeats 3 --output results/cross_sdk/h2_replay.json
           python -m vqe.cross_sdk qpe --profile-repeats 3 --output results/cross_sdk/h2_qpe.json

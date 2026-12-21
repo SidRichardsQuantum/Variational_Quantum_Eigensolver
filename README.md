@@ -423,11 +423,12 @@ Recommended starting points:
 - [`notebooks/getting_started/07_getting_started_qite_h2.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/getting_started/07_getting_started_qite_h2.ipynb)
 - [`notebooks/getting_started/11_getting_started_qrte_h2.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/getting_started/11_getting_started_qrte_h2.ipynb)
 - [`notebooks/benchmarks/qite/H2/Exact_QRTE_Benchmark.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/H2/Exact_QRTE_Benchmark.ipynb)
+- [Compare six methods for the first excitation in H₂ and LiH](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/comparisons/multi_molecule/Excited_State_Spectrum.ipynb)
 
 ## Documentation
 
 Introduced in v0.3.28, an optional [VQE Experiment Studio](docs/studio.md) provides a browser composer,
-VQE, ADAPT-VQE, VarQITE, and prepared-state QPE execution, live energy observations, experiment comparisons,
+VQE, ADAPT-VQE, VarQITE, H₂ VarQRTE, and prepared-state QPE execution, live energy observations, experiment comparisons,
 artifact-backed history, JSON export, and re-run configuration restoration.
 Run it from a source checkout with `python -m studio`; the Studio is excluded
 from the wheel and source distribution. It calls the existing Python solvers
@@ -457,8 +458,8 @@ Deeper implementation notes:
 
 ## Project Roadmap
 
-- [`ROADMAP.md`](ROADMAP.md) tracks package engineering work for installation,
-  numerical API correctness, CI, and distribution quality.
+- [`ROADMAP.md`](ROADMAP.md) lists planned solver, molecular property,
+  Studio and independent validation work.
 - [`notebooks/BENCHMARK_ROADMAP.md`](notebooks/BENCHMARK_ROADMAP.md) remains the
   focused backlog for research-validation notebooks.
 

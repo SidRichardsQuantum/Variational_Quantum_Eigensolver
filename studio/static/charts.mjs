@@ -8,13 +8,14 @@ function svgNode(tag, attrs, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
-export function energyChart(series, axis = "optimizer iteration") {
+export function energyChart(series, axis = "optimizer iteration", quantity = "Energy (Ha)") {
   const fig = el("figure");
   const valid = series.filter(
     (s) =>
       Array.isArray(s.energies) &&
       s.energies.length &&
-      s.energies.every(Number.isFinite),
+      s.energies.every(Number.isFinite) &&
+      (!s.times || (s.times.length === s.energies.length && s.times.every(Number.isFinite))),
   );
   if (!valid.length) return fig;
   let low = Infinity,
@@ -25,9 +26,9 @@ export function energyChart(series, axis = "optimizer iteration") {
       low = Math.min(low, energy);
       high = Math.max(high, energy);
     }
-    last = Math.max(last, s.energies.length - 1);
+    last = Math.max(last, s.times?.at(-1) ?? s.energies.length - 1);
   }
-  if (high === low) {
+  if (high === low || (valid[0].times && high - low < 1e-13)) {
     const padding = Math.max(Math.abs(low) * 0.001, 0.001);
     low -= padding;
     high += padding;
@@ -43,17 +44,17 @@ export function energyChart(series, axis = "optimizer iteration") {
   const svg = svgNode("svg", {
     viewBox: "0 0 600 270",
     role: "img",
-    "aria-label": `Energy in hartree (Ha) by ${axis}; zero is the start of the plotted sequence`,
+    "aria-label": `${quantity} by ${axis}; zero is the start of the plotted sequence`,
   });
   svg.append(
-    svgNode("text", { x: 12, y: 22, class: "axis-label" }, "Energy (Ha)"),
+    svgNode("text", { x: 12, y: 22, class: "axis-label" }, quantity),
     svgNode("text", { x: (left + 580) / 2, y: 253, "text-anchor": "middle", class: "axis-label" }, axis),
     svgNode("path", { d: `M${left} 45 V205 H580`, fill: "none", stroke: "#526273" }),
   );
   valid.forEach((s, index) => {
     const color = COLORS[index % COLORS.length];
     const points = s.energies.map((energy, i) => [
-      left + ((580 - left) * i) / Math.max(1, last),
+      left + ((580 - left) * (s.times?.[i] ?? i)) / (last || 1),
       205 - (160 * (energy - low)) / span,
     ]);
     svg.append(
@@ -77,14 +78,14 @@ export function energyChart(series, axis = "optimizer iteration") {
     [8, 49, tick(high)],
     [8, 205, tick(low)],
     [left, 225, "0"],
-    ...(last ? [[570, 225, String(last)]] : []),
+    ...(last ? [[580, 225, String(Number(last.toPrecision(6)))]] : []),
   ])
-    svg.append(svgNode("text", { x, y }, text));
+    svg.append(svgNode("text", { x, y, "text-anchor": x === 580 ? "end" : "start" }, text));
   fig.append(
     svg,
     el(
       "figcaption",
-      "Ha = hartree · 0 = start of plotted sequence",
+      valid[0].times ? "Time in atomic units · 0 = initial state" : "Ha = hartree · 0 = start of plotted sequence",
     ),
   );
   if (valid.length > 1) {
