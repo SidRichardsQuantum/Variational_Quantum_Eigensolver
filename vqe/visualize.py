@@ -119,13 +119,18 @@ def plot_error_points(ax, labels, means, deviations):
     if top <= 1.01 * bottom:
         ax.set_ylim(bottom / 2, top * 2)
     ax.set_xticks(x, labels)
+    centers = np.maximum(means, floor)
+    # A (2, N) array avoids scalar coercion of one-point rows on NumPy 1.x.
+    errors = np.stack(
+        (
+            centers - np.maximum(lower, floor),
+            np.maximum(means + deviations, floor) - centers,
+        )
+    )
     ax.errorbar(
         x,
-        np.maximum(means, floor),
-        yerr=[
-            np.maximum(means, floor) - np.maximum(lower, floor),
-            np.maximum(means + deviations, floor) - np.maximum(means, floor),
-        ],
+        centers,
+        yerr=errors,
         fmt="none",
         capsize=4,
         color="#943b54",
