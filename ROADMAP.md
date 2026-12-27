@@ -28,11 +28,8 @@ that will test these features on small molecules and low-qubit models.
 
 - Use the VarQITE diagnostics to compare fixed and adaptive regularization
   on ansatzes with redundant parameters.
-- Support reproducible gate-level VQE and VarQITE preparations for QPE.
-  Account for preparation noise and report decomposed gate counts, depth,
-  controlled evolution cost and ancilla requirements.
-- Estimate QPE repetitions for a requested probability of observing the target
-  bin. Report the assumptions and separate simulator timings from circuit costs.
+- Extend QPE target-bin estimates to account for uncertainty in finite-shot
+  probabilities, especially when the target is rarely observed.
 
 ## Independent simulator checks
 

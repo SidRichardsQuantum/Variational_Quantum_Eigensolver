@@ -15,7 +15,7 @@ committed.
 | Multi-molecule chemistry panels | 6 | Which registry systems are ready for broader benchmarks, scaling, and ionization studies? |
 | Default calibration | 3 | Are the package defaults justified by calibration sweeps? |
 | Non-molecule model Hamiltonians | 3 | Does expert-mode Hamiltonian input work beyond chemistry? |
-| QPE calibration and noise | 3 | How sensitive is QPE to ancilla count, evolution time, shots, and noise? |
+| QPE calibration, noise and resources | 4 | How sensitive is QPE to ancilla count, evolution time, shots, and noise? |
 | VQE H2 benchmark studies | 12 | How do ansatzes, mappings, noisy channels, and excited-state solvers behave on H2? |
 | [VQE H₄ natural occupations](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H4/Natural_Occupations.ipynb) | 1 | How closely does a singlet pair-excitation circuit reproduce FCI occupations near the square? |
 | [VQE LiH active-space stretch](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/LiH/Active_Space_Stretch.ipynb) | 1 | How do energy and dipole errors change with register size, and which shot allocation gives the most precise dipole? |
@@ -23,7 +23,7 @@ committed.
 | VarQITE stability | 1 | How do step size, regularization and solver affect H₂ and LiH relaxation? |
 | QITE / QRTE dynamics | 1 | How does projected real-time evolution compare with exact evolution on H2? |
 
-Total benchmark notebooks: **37**.
+Total benchmark notebooks: **38**.
 
 ## Method Selection Notes
 
@@ -75,6 +75,7 @@ Total benchmark notebooks: **37**.
 
 ### QPE
 
+- [`qpe/H2/Resource_Efficiency.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qpe/H2/Resource_Efficiency.ipynb)
 - `qpe/H2/Calibration_Decision_Map.ipynb`
 - `qpe/H2/Calibration_Sweep.ipynb`
 - `qpe/H2/Noisy.ipynb`

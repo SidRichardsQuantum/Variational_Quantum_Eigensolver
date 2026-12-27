@@ -310,6 +310,45 @@ res = run_qpe(
 
 ---
 
+## Logical resource estimates
+
+Pass `target_bin` to `run_qpe` to obtain `result["resources"]`. Supply a
+binary string in the same order as the keys of `result["probs"]`. Select
+the target independently of the observed mode. The target does not affect
+phase decoding or the choice of energy branch.
+
+- `target_probability` comes from the analytic distribution when `shots=None`
+  and from sample frequency otherwise. `probability_source` records which.
+- `repetitions` is the minimum number of independent, identically prepared
+  shots needed for at least one hit under that probability. The default
+  `confidence` is 0.95. A measured frequency gives a point estimate with
+  sampling uncertainty. Zero probability returns JSON `null` for repetitions
+  and totals. Zero observed hits can also reflect a small sample.
+- `per_shot` counts RX, RY, RZ, Hadamard, PauliX, PhaseShift and CNOT gates.
+  The depth schedules each gate as soon as its wires are free. The stages
+  include preparation, ancilla Hadamards, each controlled power and the
+  inverse QFT. The relative phase of the Hamiltonian identity term counts.
+  Global phases, measurements, noise channels, routing and error correction
+  are excluded. Counts depend on the PennyLane decomposition version
+  recorded in `resource_config`.
+- `total_gates` and `total_two_qubit` charge a fresh preparation each time.
+  The one-time cost of optimizing parameters is separate. `simulation_s`
+  measures the original circuit call and outcome aggregation in seconds.
+  `compute_runtime_s` also covers setup, verification and resource counting.
+  Neither predicts hardware execution time.
+
+A target request or nonzero `preparation_depolarizing_prob` enables circuit
+replay. For HF the circuit flips occupied bits. For a saved VQE or VarQITE
+run, QPE reconstructs the ansatz with its saved inputs and final parameters.
+It rejects a mismatch with the saved state up to global phase. After each
+decomposed preparation gate the optional channel acts independently on
+each participating wire. Evolution noise remains a separate setting.
+Without either option, saved states use the original ideal state loader.
+
+The [H₂ resource study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qpe/H2/Resource_Efficiency.ipynb) compares gate budgets at matched target
+accuracy. Hitting a bin alone cannot resolve aliasing or establish that a
+particular eigenstate was prepared.
+
 ## Practical Guidance
 
 ### Choosing parameters

@@ -31,6 +31,7 @@ _EXPORTS: LazyExports = {
     "build_hamiltonian": ("qpe.hamiltonian", "build_hamiltonian"),
     # Core QPE
     "run_qpe": ("qpe.core", "run_qpe"),
+    "repetitions_for_success": ("qpe.resources", "repetitions_for_success"),
     "bitstring_to_phase": ("qpe.core", "bitstring_to_phase"),
     "phase_to_energy_unwrapped": ("qpe.core", "phase_to_energy_unwrapped"),
     "hartree_fock_energy": ("qpe.core", "hartree_fock_energy"),

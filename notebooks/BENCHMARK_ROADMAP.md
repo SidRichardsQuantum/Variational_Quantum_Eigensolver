@@ -6,10 +6,8 @@ listed in the [package and Studio roadmap](../ROADMAP.md).
 
 ## Accuracy and measurement budgets
 
-- **QPE resource efficiency.** Vary ancillas, Trotter steps and preparation.
-  Compare target-bin probability, depth, single- and two-qubit gate counts,
-  controlled evolution cost and total gates for a 95% chance of at least one
-  target observation. Test when reusing a preparation changes the decision.
+- **QPE resource efficiency.** Extend the [H₂ study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qpe/H2/Resource_Efficiency.ipynb) to noisy
+  preparation gates. Measure when the savings from optimized states disappear.
 - **Active-space selection.** Compare automated recommendations against fixed
   orbital subsets and all-electron FCI at matched geometries. Measure energy
   and dipole errors, classical preprocessing cost and stability along a stretch.

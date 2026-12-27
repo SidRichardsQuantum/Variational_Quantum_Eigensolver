@@ -56,6 +56,7 @@ def signature_hash(
     hamiltonian: Dict[str, Any] | None = None,
     reference_state: list[int] | None = None,
     multiplicity: int = 1,
+    resource_config: dict | None = None,
     preparation: dict | None = None,
     unwrap_reference_Ha: float | None = None,
     shots: Optional[int] = None,
@@ -101,6 +102,11 @@ def signature_hash(
         "hamiltonian": hamiltonian,
         "reference_state": reference_state,
     }
+    if resource_config is not None:
+        cfg["resource_config"] = {
+            key: value.hex() if isinstance(value, float) else value
+            for key, value in resource_config.items()
+        }
     if preparation is not None:
         cfg["preparation"] = preparation
     if unwrap_reference_Ha is not None:
@@ -190,6 +196,7 @@ def qpe_artifact_identity(result):
         basis=result["basis"],
         charge=int(result["charge"]),
         multiplicity=int(result.get("multiplicity", 1)),
+        resource_config=result.get("resource_config"),
         preparation=result.get("preparation"),
         unwrap_reference_Ha=result.get("unwrap_reference_Ha"),
         n_ancilla=int(result.get("n_ancilla", 0)),
@@ -242,6 +249,7 @@ def load_qpe_result(
     hamiltonian: Dict[str, Any] | None = None,
     reference_state: list[int] | None = None,
     multiplicity: int = 1,
+    resource_config: dict | None = None,
     preparation: dict | None = None,
     unwrap_reference_Ha: float | None = None,
 ) -> Optional[Dict[str, Any]]:
@@ -271,6 +279,7 @@ def load_qpe_result(
         hamiltonian=hamiltonian,
         reference_state=reference_state,
         multiplicity=multiplicity,
+        resource_config=resource_config,
         preparation=preparation,
         unwrap_reference_Ha=unwrap_reference_Ha,
     )

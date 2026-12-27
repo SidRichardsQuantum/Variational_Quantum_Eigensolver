@@ -16,7 +16,9 @@ Example:
 from __future__ import annotations
 
 import argparse
+import json
 import time
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -199,11 +201,37 @@ def build_parser() -> argparse.ArgumentParser:
         help="Trotter steps for time evolution",
     )
 
-    parser.add_argument(
+    sampling = parser.add_mutually_exclusive_group()
+    sampling.add_argument(
+        "--analytic", action="store_true", help="Use exact ancilla probabilities."
+    )
+    sampling.add_argument(
         "--shots",
         type=int,
         default=1000,
         help="Number of measurement shots",
+    )
+
+    parser.add_argument(
+        "--target-bin",
+        help="MSB-first ancilla bitstring for a logical resource estimate.",
+    )
+    parser.add_argument(
+        "--confidence",
+        type=float,
+        default=0.95,
+        help="Requested chance of at least one target hit.",
+    )
+    parser.add_argument(
+        "--preparation",
+        type=Path,
+        help="Saved noiseless VQE or VarQITE JSON result or run record.",
+    )
+    parser.add_argument(
+        "--preparation-depolarizing-prob",
+        type=float,
+        default=0.0,
+        help="Depolarize each participating wire after each preparation gate.",
     )
 
     # Noise model
@@ -271,7 +299,14 @@ def main(argv: list[str] | None = None):
     print(f"• Mapping:    {args.mapping}")
     print(f"• Unit:       {args.unit}")
     print(f"• Ancillas:   {args.ancillas}")
-    print(f"• Shots:      {args.shots}")
+    shots = None if args.analytic else args.shots
+    print(f"• Shots:      {shots if shots is not None else 'analytic'}")
+    preparation = None
+    if args.preparation:
+        record = json.loads(args.preparation.read_text(encoding="utf-8"))
+        if not isinstance(record, dict):
+            raise ValueError("Expected a JSON preparation object")
+        preparation = record.get("result", record)
     print(f"• t:          {args.t}")
     print(f"• Trotter:    {args.trotter_steps}")
     print(f"• Seed:       {args.seed}")
@@ -289,7 +324,11 @@ def main(argv: list[str] | None = None):
         n_ancilla=int(args.ancillas),
         t=float(args.t),
         trotter_steps=int(args.trotter_steps),
-        shots=int(args.shots),
+        shots=shots,
+        preparation=preparation,
+        preparation_depolarizing_prob=args.preparation_depolarizing_prob,
+        target_bin=args.target_bin,
+        confidence=args.confidence,
         plot=False,
         noisy=bool(args.noisy),
         depolarizing_prob=float(args.depolarizing_prob),
@@ -341,6 +380,8 @@ def main(argv: list[str] | None = None):
     # ------------------------------------------------------------
     # Plot
     # ------------------------------------------------------------
+    if "resources" in result:
+        print(json.dumps(result["resources"], indent=2))
     if args.plot or args.save_plot:
         plot_qpe_distribution(result, show=args.plot, save=args.save_plot)
 

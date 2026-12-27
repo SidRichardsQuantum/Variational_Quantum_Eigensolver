@@ -1,0 +1,10 @@
+| bond_A | preparation | experiments | break_even_setup_gates |
+| --- | --- | --- | --- |
+| 0.7414 | VQE | 1 | -80 |
+| 0.7414 | VQE | 10 | -800 |
+| 0.7414 | VarQITE | 1 | -80 |
+| 0.7414 | VarQITE | 10 | -800 |
+| 1.5 | VQE | 1 | 12081 |
+| 1.5 | VQE | 10 | 120810 |
+| 1.5 | VarQITE | 1 | 12081 |
+| 1.5 | VarQITE | 10 | 120810 |

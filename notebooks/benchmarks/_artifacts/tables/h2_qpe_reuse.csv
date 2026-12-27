@@ -1,0 +1,9 @@
+bond_A,break_even_setup_gates,experiments,preparation
+0.7414,-80,1,VQE
+0.7414,-800,10,VQE
+0.7414,-80,1,VarQITE
+0.7414,-800,10,VarQITE
+1.5,12081,1,VQE
+1.5,120810,10,VQE
+1.5,12081,1,VarQITE
+1.5,120810,10,VarQITE

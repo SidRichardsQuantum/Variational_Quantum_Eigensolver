@@ -32,6 +32,7 @@ from common.persist import (
 )
 from common.problem import problem_metadata, resolve_problem
 from qpe.noise import apply_noise_all
+from qpe.resources import circuit_cost, preparation_gates, resource_report
 
 
 def _canonical_evolution_hamiltonian(hamiltonian):
@@ -141,7 +142,16 @@ def controlled_powered_evolution(
 
 
 def _make_qpe_circuit(
-    H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots_i, state=None
+    H,
+    hf_bits,
+    n_ancilla,
+    t,
+    trotter_steps,
+    norm_noise,
+    shots_i,
+    state=None,
+    gates=None,
+    prep_noise=0.0,
 ):
     """Build the solver QNode from a Hamiltonian in canonical evolution order."""
     num_qubits = len(hf_bits)
@@ -149,17 +159,25 @@ def _make_qpe_circuit(
     ancilla_wires = list(range(int(n_ancilla)))
     system_wires = list(range(int(n_ancilla), int(n_ancilla) + num_qubits))
 
-    dev_name = "default.mixed" if bool(norm_noise) else "default.qubit"
+    dev_name = "default.mixed" if norm_noise or prep_noise else "default.qubit"
     dev = qml.device(dev_name, wires=int(n_ancilla) + num_qubits)
 
     wire_map = {i: system_wires[i] for i in range(num_qubits)}
     H_sys = H.map_wires(wire_map)
+    mapped_gates = (
+        None if gates is None else [gate.map_wires(wire_map) for gate in gates]
+    )
 
     analytic_mode = shots_i is None
 
     @qml.qnode(dev)
     def circuit():
-        if state is None:
+        if mapped_gates is not None:
+            for mapped in mapped_gates:
+                qml.apply(mapped)
+                if prep_noise:
+                    apply_noise_all(mapped.wires, p_dep=prep_noise)
+        elif state is None:
             qml.BasisState(np.array(hf_bits, dtype=int), wires=system_wires)
         else:
             qml.StatePrep(state, wires=system_wires)
@@ -328,6 +346,9 @@ def run_qpe(
     multiplicity: int = 1,
     preparation: dict | None = None,
     unwrap_reference_Ha: float | None = None,
+    target_bin: str | None = None,
+    confidence: float = 0.95,
+    preparation_depolarizing_prob: float = 0.0,
 ) -> Dict[str, Any]:
     """
     Run a (noisy or noiseless) Quantum Phase Estimation simulation with caching.
@@ -337,11 +358,29 @@ def run_qpe(
     - explicit geometry mode via `symbols=..., coordinates=..., charge=..., basis=...`
     - optional expert override via precomputed `hamiltonian` and `hf_state`
     - optional `preparation` from a saved noiseless VQE/VarQITE result, in the
-      same encoded system-wire order. State loading is ideal for simulation.
+      same encoded system-wire order. Default state loading is ideal for simulation.
+    - `target_bin` requests logical costs and independent repetitions for at
+      least one hit at `confidence`. This replays saved preparation gates.
+      Optional preparation depolarization acts after each such gate.
     - `unwrap_reference_Ha` selects a decoding branch independently of the
       prepared state. The default reference is the Hartree–Fock energy.
     """
     start_time = time.perf_counter()
+    if any(
+        isinstance(x, bool) or not isinstance(x, (int, np.integer)) or x < 1
+        for x in (n_ancilla, trotter_steps)
+    ):
+        raise ValueError("n_ancilla and trotter_steps must be positive integers")
+    if target_bin is not None and (
+        not isinstance(target_bin, str)
+        or len(target_bin) != n_ancilla
+        or set(target_bin) - set("01")
+    ):
+        raise ValueError("target_bin must contain one binary digit per ancilla")
+    if not 0 < confidence < 1 or (target_bin is None and confidence != 0.95):
+        raise ValueError("confidence must be in (0,1) and requires target_bin")
+    if not 0 <= preparation_depolarizing_prob <= 1:
+        raise ValueError("preparation_depolarizing_prob must be between zero and one")
     if not np.isfinite(t) or t <= 0:
         raise ValueError("t must be finite and positive.")
     # Local import to keep qpe.core usable without I/O side effects at import time
@@ -410,6 +449,25 @@ def run_qpe(
 
     shots_i = None if shots is None else int(shots)
 
+    gates = None
+    resource_config = None
+    if target_bin is not None or preparation_depolarizing_prob:
+        gates = preparation_gates(problem, preparation, state)
+        resource_config = {
+            "schema": 1,
+            "pennylane": qml.__version__,
+            "target_bin": target_bin,
+            "confidence": float(confidence),
+            "preparation_depolarizing_prob": float(preparation_depolarizing_prob),
+            "preparation_mode": "circuit",
+        }
+        if provenance is not None and preparation is not None:
+            provenance.update(
+                ansatz=preparation["config"]["ansatz"],
+                final_params_shape=preparation["final_params_shape"],
+            )
+        np.random.seed(int(seed))
+
     # -------------------------
     # Cache lookup
     # -------------------------
@@ -434,6 +492,7 @@ def run_qpe(
             hamiltonian=hamiltonian_fingerprint,
             reference_state=reference_bits if hamiltonian_mode else None,
             preparation=provenance,
+            resource_config=resource_config,
             unwrap_reference_Ha=unwrap_reference_Ha,
         )
         res: Dict[str, Any] | None = None
@@ -453,9 +512,19 @@ def run_qpe(
     # Compute
     # -------------------------
     circuit = _make_qpe_circuit(
-        H, hf_bits, n_ancilla, t, trotter_steps, norm_noise, shots_i, state=state
+        H,
+        hf_bits,
+        n_ancilla,
+        t,
+        trotter_steps,
+        norm_noise,
+        shots_i,
+        state=state,
+        gates=gates,
+        prep_noise=preparation_depolarizing_prob,
     )
 
+    simulation_start = time.perf_counter()
     if shots_i is None:
         prob_vector = np.array(circuit(), dtype=float).reshape(-1)
         probs = {
@@ -472,6 +541,7 @@ def run_qpe(
         counts = dict(Counter(bitstrings))
         probs = {b: c / len(bitstrings) for b, c in counts.items()}
 
+    simulation_s = time.perf_counter() - simulation_start
     E_hf = hartree_fock_energy(H, hf_bits)
 
     rows = []
@@ -493,7 +563,6 @@ def run_qpe(
     best_phase = best_row[2]
     best_energy = best_row[3]
 
-    compute_runtime_s = float(time.perf_counter() - start_time)
     result: Dict[str, Any] = {
         "molecule": molecule_label,
         "symbols": list(symbols_out),
@@ -522,11 +591,21 @@ def run_qpe(
         "num_qubits": int(qubits),
         "hf_state": reference_bits,
         "hamiltonian": hamiltonian_fingerprint,
-        "runtime_s": compute_runtime_s,
-        "compute_runtime_s": compute_runtime_s,
         "cache_hit": False,
     }
 
+    if resource_config is not None:
+        result["resource_config"] = resource_config
+        result["simulation_s"] = simulation_s
+        if target_bin is not None:
+            cost = circuit_cost(
+                H, gates, int(qubits), int(n_ancilla), float(t), int(trotter_steps)
+            )
+            result["resources"] = resource_report(cost, probs, resource_config, shots_i)
+
+    result["runtime_s"] = result["compute_runtime_s"] = float(
+        time.perf_counter() - start_time
+    )
     if plot:
         from qpe.visualize import plot_qpe_distribution
 

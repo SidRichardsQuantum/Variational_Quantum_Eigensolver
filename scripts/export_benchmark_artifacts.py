@@ -20,6 +20,12 @@ END = "<!-- benchmark-artifacts:end -->"
 
 FIGURE_SPECS = [
     {
+        "title": "H2 QPE Gate Budgets",
+        "notebook": "qpe/H2/Resource_Efficiency.ipynb",
+        "cell": 5,
+        "target": FIGURES / "h2_qpe_resources.png",
+    },
+    {
         "title": "VarQITE Energy Error and Trajectory Fidelity",
         "notebook": "qite/VarQITE_Stability.ipynb",
         "cell": 4,
@@ -112,6 +118,18 @@ FIGURE_SPECS = [
 ]
 
 TABLE_SPECS = [
+    {
+        "title": "H2 QPE Logical Resources",
+        "notebook": "qpe/H2/Resource_Efficiency.ipynb",
+        "cell": 2,
+        "target": "h2_qpe_resources",
+    },
+    {
+        "title": "H2 QPE Preparation Reuse",
+        "notebook": "qpe/H2/Resource_Efficiency.ipynb",
+        "cell": 4,
+        "target": "h2_qpe_reuse",
+    },
     {
         "title": "VarQITE Relaxation at Fixed Update Budget",
         "notebook": "qite/VarQITE_Stability.ipynb",

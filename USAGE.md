@@ -736,6 +736,37 @@ qpe \
 
 ---
 
+## QPE resource estimates
+
+Choose a target bitstring before running QPE. Keep leading zeros and use
+one bit per ancilla, most significant first.
+
+```bash
+qpe --molecule H2 --ancillas 3 --t 2 --trotter-steps 1 --analytic --target-bin 011 --confidence 0.95
+```
+
+Add `--preparation path/to/run.json` to load a saved noiseless VQE or
+VarQITE result or cache record. Use the same problem and mapping as the
+source. To model preparation errors, add `--preparation-depolarizing-prob 0.001`.
+
+```python
+from qpe import run_qpe
+from vqe import run_vqe
+
+source = run_vqe("H2", steps=30, plot=False)
+result = run_qpe("H2", preparation=source, n_ancilla=3, t=2.0,
+                 trotter_steps=1, target_bin="011", confidence=0.95,
+                 shots=None, plot=False)
+budget = result["resources"]
+print(budget["target_probability"], budget["repetitions"], budget["total_gates"])
+print(budget["per_shot"]["stages"], result["simulation_s"])
+```
+
+When using finite shots, the estimate uses the measured frequency. A missing
+target yields `None` for repetitions and total costs. Increase the sample
+size or use analytic mode to investigate rare bins. See the
+[assumptions and gate basis](more_docs/qpe/phase_estimation.md#logical-resource-estimates).
+
 ## Time evolution controls
 
 ```bash

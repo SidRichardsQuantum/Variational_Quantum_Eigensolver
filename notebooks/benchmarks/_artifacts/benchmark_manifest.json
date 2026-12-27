@@ -2,6 +2,11 @@
   "description": "Curated benchmark artifacts exported from saved benchmark notebook outputs. Raw results/ and images/ files are local caches, not this published evidence set.",
   "figures": [
     {
+      "notebook": "qpe/H2/Resource_Efficiency.ipynb",
+      "path": "_artifacts/figures/h2_qpe_resources.png",
+      "title": "H2 QPE Gate Budgets"
+    },
+    {
       "notebook": "qite/VarQITE_Stability.ipynb",
       "path": "_artifacts/figures/varqite_stability.png",
       "title": "VarQITE Energy Error and Trajectory Fidelity"
@@ -79,6 +84,18 @@
   ],
   "schema_version": 1,
   "tables": [
+    {
+      "csv": "_artifacts/tables/h2_qpe_resources.csv",
+      "md": "_artifacts/tables/h2_qpe_resources.md",
+      "notebook": "qpe/H2/Resource_Efficiency.ipynb",
+      "title": "H2 QPE Logical Resources"
+    },
+    {
+      "csv": "_artifacts/tables/h2_qpe_reuse.csv",
+      "md": "_artifacts/tables/h2_qpe_reuse.md",
+      "notebook": "qpe/H2/Resource_Efficiency.ipynb",
+      "title": "H2 QPE Preparation Reuse"
+    },
     {
       "csv": "_artifacts/tables/varqite_stability_summary.csv",
       "md": "_artifacts/tables/varqite_stability_summary.md",

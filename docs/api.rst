@@ -105,6 +105,8 @@ Ansatzes And Optimizers
 QPE Analysis Helpers
 --------------------
 
+.. autofunction:: qpe.repetitions_for_success
+
 .. autofunction:: qpe.bitstring_to_phase
 
 .. autofunction:: qpe.phase_to_energy_unwrapped

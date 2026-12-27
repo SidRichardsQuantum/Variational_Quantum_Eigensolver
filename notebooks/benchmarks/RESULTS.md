@@ -9,6 +9,7 @@ artifacts and should not be treated as published benchmark data.
 
 | Question | Notebook | Primary outputs |
 | --- | --- | --- |
+| When does optimized preparation save QPE gates? | `qpe/H2/Resource_Efficiency.ipynb` | Per-shot costs, 95% target budgets and break-even setup costs. |
 | Which VarQITE settings reach 0.1 mHa in 20 updates? | `qite/VarQITE_Stability.ipynb` | Ground energy error, exact evolution fidelity, conditioning and time to target. |
 | Which solver finds the first sector excitation? | `comparisons/multi_molecule/Excited_State_Spectrum.ipynb` | H₂ and LiH gap errors, assignments, state diagnostics and timings across six solvers. |
 | Which method should I use on H2? | `comparisons/H2/Cross_Method_Comparison.ipynb` | Cross-method energy, error, runtime, and cache diagnostics. |
@@ -35,6 +36,26 @@ artifacts and should not be treated as published benchmark data.
 | How robust is VQE under noise? | `vqe/H2/Noise_Robustness_Benchmark.ipynb` | Cross-channel noise sensitivity ranking. |
 | How do excited-state solvers compare? | `vqe/H2/SSVQE_Comparisons.ipynb` and `vqe/H2/VQD_Comparisons.ipynb` | Excited-state variational solver comparisons. |
 | How do H3+ ansatzes compare? | `vqe/H3plus/Ansatz_Comparison_Noiseless.ipynb` and `vqe/H3plus/Ansatz_Comparison_Noisy.ipynb` | Noiseless/noisy H3+ ansatz comparison. |
+
+## Choosing a QPE preparation for H₂
+
+The study compares 54 analytic runs with two to four ancillas and one, two
+or four Trotter steps. At each geometry, retain only target bins within
+50 mHa of the exact sector ground energy. The logical resource table shows
+the cheapest qualifying circuit per preparation. Its CSV contains all runs.
+
+At 0.7414 Å, Hartree–Fock needed 11,322 gates for a 95% chance of at least
+one target hit. Both optimized preparations needed 11,402. At 1.5 Å,
+the best HF circuit needed two shots at 12,121 gates each. VQE and VarQITE
+each needed one shot at 12,161 gates. The saving covers up to 12,081
+setup gates for one experiment or 120,810 across ten experiments sharing
+parameters. For example, a hypothetical 20,000-gate optimization would
+pay off on the second experiment at 1.5 Å.
+
+These budgets exclude optimization and hardware routing. Estimates use
+PennyLane 0.44.1 and a fixed evolution time of 2 Ha⁻¹. The 50 mHa cutoff
+tests the decoded target bin, without guaranteeing the accuracy of an
+arbitrary measured outcome.
 
 ## Choosing VarQITE settings
 
@@ -83,6 +104,12 @@ three seeds per setting and the CSV preserves each solver call.
 <!-- benchmark-artifacts:start -->
 
 ## Curated Figures
+
+### H2 QPE Gate Budgets
+
+Source notebook: `qpe/H2/Resource_Efficiency.ipynb`
+
+![H2 QPE Gate Budgets](_artifacts/figures/h2_qpe_resources.png)
 
 ### VarQITE Energy Error and Trajectory Fidelity
 
@@ -175,6 +202,38 @@ Source notebook: `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb`
 ![Low-Qubit VQE Benchmark](_artifacts/figures/low_qubit_vqe.png)
 
 ## Curated Tables
+
+### H2 QPE Logical Resources
+
+Source notebook: `qpe/H2/Resource_Efficiency.ipynb`
+
+CSV artifact: `_artifacts/tables/h2_qpe_resources.csv`
+
+| bond_A | preparation | ancillas | trotter_steps | target_probability | repetitions | depth | total_gates |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.7414 | HF | 3 | 1 | 0.892972 | 2 | 3742 | 11322 |
+| 0.7414 | VQE | 3 | 1 | 0.878499 | 2 | 3764 | 11402 |
+| 0.7414 | VarQITE | 3 | 1 | 0.881849 | 2 | 3764 | 11402 |
+| 1.5 | HF | 4 | 1 | 0.848409 | 2 | 8024 | 24242 |
+| 1.5 | VQE | 4 | 1 | 0.961518 | 1 | 8046 | 12161 |
+| 1.5 | VarQITE | 4 | 1 | 0.961636 | 1 | 8046 | 12161 |
+
+### H2 QPE Preparation Reuse
+
+Source notebook: `qpe/H2/Resource_Efficiency.ipynb`
+
+CSV artifact: `_artifacts/tables/h2_qpe_reuse.csv`
+
+| bond_A | preparation | experiments | break_even_setup_gates |
+| --- | --- | --- | --- |
+| 0.7414 | VQE | 1 | -80 |
+| 0.7414 | VQE | 10 | -800 |
+| 0.7414 | VarQITE | 1 | -80 |
+| 0.7414 | VarQITE | 10 | -800 |
+| 1.5 | VQE | 1 | 12081 |
+| 1.5 | VQE | 10 | 120810 |
+| 1.5 | VarQITE | 1 | 12081 |
+| 1.5 | VarQITE | 10 | 120810 |
 
 ### VarQITE Relaxation at Fixed Update Budget
 

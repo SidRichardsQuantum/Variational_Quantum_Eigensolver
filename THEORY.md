@@ -551,6 +551,25 @@ Tradeoffs:
 - Trotter depth vs error
 - initial state overlap vs success probability
 
+### QPE target observation budget
+
+With independent repetitions and fixed probability $p$ for a chosen
+ancilla bitstring, the probability of at least one hit in $N$ trials is
+$1-(1-p)^N$. For $0<p<1$ and requested success probability $0<c<1$,
+the minimum budget is
+
+$$
+N=\left\lceil\frac{\log(1-c)}{\log(1-p)}\right\rceil.
+$$
+
+A certain hit takes one trial. A zero probability has no finite budget.
+This criterion counts observations of a specified bin. Identifying the
+most likely outcome is a separate statistical question.
+
+With $m$ ancillas and $s$ Trotter steps per base evolution, the controlled
+powers require $2^m-1$ base evolutions and $s(2^m-1)$ Trotter slices per
+shot. Every shot also requires fresh system preparation and ancilla readout.
+
 ---
 
 # Quantum Imaginary Time Evolution

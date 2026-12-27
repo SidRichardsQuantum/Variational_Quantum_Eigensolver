@@ -439,3 +439,27 @@ def test_varqite_stability_panel():
     np.testing.assert_allclose(
         summary.worst_error_Ha, groups.abs_error.max(), atol=1e-13
     )
+
+
+def test_qpe_resource_budget():
+    tables = ARTIFACTS / "tables"
+    runs = pd.read_csv(tables / "h2_qpe_resources.csv")
+    reuse = pd.read_csv(tables / "h2_qpe_reuse.csv")
+    assert len(runs) == 54 and len(reuse) == 8
+    assert not runs.duplicated(
+        ["bond_A", "ancillas", "preparation", "trotter_steps"]
+    ).any()
+    assert (runs.controlled_evolutions == 2**runs.ancillas - 1).all()
+    assert (runs.one_qubit + runs.two_qubit == runs.gates).all()
+    assert (runs.gates * runs.repetitions == runs.total_gates).all()
+    assert (runs.simulation_s <= runs.runtime_s).all()
+    miss = 1 - runs.target_probability
+    assert (miss**runs.repetitions <= 0.05).all()
+    assert (miss ** (runs.repetitions - 1) > 0.05).all()
+    eligible = runs.query("target_error_Ha <= 0.05")
+    best = eligible.groupby(["bond_A", "preparation"]).total_gates.min()
+    for row in reuse.itertuples():
+        cost = best.loc[row.bond_A]
+        assert row.break_even_setup_gates == row.experiments * (
+            cost["HF"] - cost[row.preparation]
+        )

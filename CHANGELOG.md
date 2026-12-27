@@ -6,6 +6,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.43] - December 27, 2026
+
+- Estimate repetitions and logical gate totals for at least one QPE target
+  observation with `run_qpe(target_bin=..., confidence=0.95)` or the CLI
+  flags `--target-bin` and `--confidence`. Report depth, ancillas, one- and
+  two-qubit counts, controlled evolution costs and simulator time.
+- Replay saved VQE and VarQITE preparation gates for resource estimates.
+  Verify the noiseless state before applying optional per-gate depolarization.
+  The CLI accepts saved JSON preparations and analytic probabilities.
+- Compare 54 H₂ settings in the [QPE resource study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qpe/H2/Resource_Efficiency.ipynb).
+  At 1.5 Å, either optimized preparation reduced the 95% target budget
+  from 24,242 to 12,161 logical gates before optimization costs.
+  Hartree–Fock remained cheapest at 0.7414 Å.
+
 ## [0.3.42] - December 27, 2026
 
 - Enable VarQITE diagnostics with `run_qite(diagnostics=True)` or

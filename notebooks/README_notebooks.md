@@ -214,6 +214,7 @@ Path: `notebooks/benchmarks/qpe/H2/`
 
 | Notebook | Purpose | Style |
 | -------- | ------- | ----- |
+| [`benchmarks/qpe/H2/Resource_Efficiency.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qpe/H2/Resource_Efficiency.ipynb) | Compare the logical cost of a target hit across ancillas, Trotter steps and preparations | Mixed |
 | `benchmarks/qpe/H2/Noisy.ipynb` | Noisy QPE distribution and multi-seed noise sweep | Package client |
 | `benchmarks/qpe/H2/Calibration_Sweep.ipynb` | Diagnostic QPE calibration sweep with analytic baselines, phase-bin diagnostics, and aliasing / branch-selection checks against an exact H2 reference | Mixed |
 | `benchmarks/qpe/H2/Calibration_Decision_Map.ipynb` | Convert QPE calibration results into ranked configuration tables, default-adequacy checks, and branch / dominant-bin / alias-risk diagnostics | Mixed |
