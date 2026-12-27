@@ -62,6 +62,8 @@ geometry, active-space, and expert-mode resolution layer.
 
 .. autofunction:: common.transition_dipole
 
+.. autofunction:: common.estimate_dipole
+
 .. autofunction:: common.lih_dipole
 
 .. autofunction:: common.resolve_problem

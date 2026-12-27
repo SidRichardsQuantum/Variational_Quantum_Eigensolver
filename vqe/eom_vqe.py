@@ -3,7 +3,7 @@ vqe.eom_vqe
 -----------
 Equation-of-Motion VQE (EOM-VQE) for excited states.
 
-True Stage-1 implementation: tangent-space full-response (RPA-like) generalized EVP.
+Hermitian doubled tangent-space response approximation.
 
 Given converged VQE parameters θ* and reference state |ψ(θ*)⟩ with energy E0:
 
@@ -18,7 +18,7 @@ Full-response blocks (tangent-space EOM/RPA form):
 
 Solve the structured generalized eigenproblem:
     [ A   B ] [X] = ω [ S   0 ] [X]
-    [-B* -A*] [Y]     [ 0 -S*] [Y]
+    [ B*  A*] [Y]     [ 0  S*] [Y]
 
 Return excitation energies ω_k (positive roots) and excited energies E0 + ω_k.
 
@@ -46,6 +46,7 @@ from .io_utils import (
     save_run_record,
 )
 from .optimizer import get_optimizer_stepsize
+from .response import response_states
 
 
 def _json_safe_complex_matrix(M: np.ndarray, *, tol: float = 1e-14):
@@ -97,7 +98,8 @@ def _solve_full_response_eom(
     eps: float,
     k: int,
     omega_eps: float = 1e-12,
-) -> Tuple[List[float], Dict[str, Any]]:
+    return_states: bool = False,
+) -> Tuple[List[float], Dict[str, Any], np.ndarray | None]:
     """
     Solve the tangent-space full-response EOM generalized EVP.
 
@@ -108,11 +110,8 @@ def _solve_full_response_eom(
       4) Build transformed blocks:
             At = X† A X
             Bt = X† B X*
-      5) Convert generalized problem with metric diag(I, -I) to standard eigenproblem:
-            K v = ω v, where K = M Rt and M = diag(I, -I)
-         With Rt = [[At, Bt], [-Bt*, -At*]] we have:
-            K = [[At, Bt], [Bt*, At*]]
-      6) Hermitianize K for stability; eigenvalues appear in ± pairs.
+      5) Assemble K = [[At, Bt], [Bt*, At*]] in the doubled basis.
+      6) Hermitianize K for stability. Its roots need not occur in ± pairs.
       7) Return the smallest k positive eigenvalues as excitation energies.
     """
     A = 0.5 * (A + A.conj().T)
@@ -161,11 +160,12 @@ def _solve_full_response_eom(
     K_herm_dev = _symmetry_deviation_hermitian(K)
     K = 0.5 * (K + K.conj().T)
 
-    w = np.linalg.eigvalsh(K)
-    w = np.real(w)
-    w_sorted = np.sort(w)
+    if return_states:
+        w_sorted, vectors = np.linalg.eigh(K)
+    else:
+        w_sorted = np.linalg.eigvalsh(K)
 
-    # Positive roots are the physical excitation energies (RPA spectrum has ± pairs).
+    # Keep positive roots of the doubled problem in ascending order.
     pos = w_sorted[w_sorted > float(omega_eps)]
     if pos.size == 0:
         raise RuntimeError(
@@ -193,7 +193,12 @@ def _solve_full_response_eom(
         "num_pos_roots": int(pos.size),
         **diag_sym,
     }
-    return w_out, diag
+    coefficients = None
+    if return_states:
+        selected = vectors[:, w_sorted > omega_eps][:, :k_eff]
+        forward, backward = np.split(selected, 2)
+        coefficients = np.vstack((X @ forward, X.conj() @ backward))
+    return w_out, diag, coefficients
 
 
 def run_eom_vqe(
@@ -221,6 +226,7 @@ def run_eom_vqe(
     fd_eps: float = 1e-3,
     eps: float = 1e-10,
     omega_eps: float = 1e-12,
+    return_states: bool = False,
     force: bool = False,
     plot: bool = False,
     show: bool = True,
@@ -252,6 +258,10 @@ def run_eom_vqe(
         Numerical cutoff used when conditioning the overlap matrix.
     omega_eps:
         Minimum positive response frequency retained in the output.
+    return_states:
+        Include normalized doubled tangent D X + D* Y directions in
+        states_real and states_imag, one row per root. Check overlaps and
+        Rayleigh energies independently before interpreting these as states.
     force:
         Recompute instead of reusing a matching cached result.
     plot, show, save:
@@ -323,6 +333,8 @@ def run_eom_vqe(
         "approx": "tangent_full_response",
     }
 
+    if return_states:
+        cfg["return_states"] = True
     sig = run_signature(cfg)
     prefix = make_filename_prefix(
         cfg, noisy=False, seed=int(seed), hash_str=sig, algo="eom_vqe"
@@ -437,8 +449,14 @@ def run_eom_vqe(
     S = 0.5 * (S + S.conj().T)
     A = 0.5 * (A + A.conj().T)
 
-    omegas, diag = _solve_full_response_eom(
-        A, B, S, eps=float(eps), k=int(k), omega_eps=float(omega_eps)
+    omegas, diag, coefficients = _solve_full_response_eom(
+        A,
+        B,
+        S,
+        return_states=return_states,
+        eps=float(eps),
+        k=int(k),
+        omega_eps=float(omega_eps),
     )
     energies = [float(E0 + w) for w in omegas]
 
@@ -467,6 +485,12 @@ def run_eom_vqe(
         },
     }
 
+    if coefficients is not None:
+        result.update(
+            response_states(
+                np.column_stack((D, D_star)) @ coefficients, "doubled_tangent"
+            )
+        )
     save_run_record(prefix, {"config": cfg, "result": result})
 
     if want_plot:

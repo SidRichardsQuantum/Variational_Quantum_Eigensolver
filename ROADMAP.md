@@ -5,11 +5,9 @@ that will test these features on small molecules and low-qubit models.
 
 ## Studio
 
-- Build a spectrum viewer for VQD, SSVQE, QSE, LR-VQE, EOM-VQE and EOM-QSE.
-  Overlay exact and estimated levels for a chosen sector. Show transitions,
-  spin assignments, oscillator strengths and overlap heatmaps when the
-  required states are available. Label unverified assignments explicitly.
-  Support comparisons, cache reuse and export in browser tests.
+- Extend the recorded spectrum comparison to live solver jobs, additional
+  sectors and multiple roots per method. Preserve preparation provenance
+  when comparing saved runs.
 - Extend geometry and active-space controls to more molecular presets.
   Allow recreation of Python and CLI runs when Studio can verify resolved
   inputs and Hamiltonian fingerprints.
@@ -20,16 +18,11 @@ that will test these features on small molecules and low-qubit models.
 
 ## Molecular properties and excited states
 
-- Estimate signed molecular dipoles from finite-shot Pauli measurements.
-  Expose shot allocation, uncertainty and separate electronic, frozen-core
-  and nuclear contributions.
 - Recommend candidate active spaces under a qubit budget. Compare natural
   occupations with orbital-selection heuristics, report classical preprocessing
   cost and flag ambiguous or unstable choices.
 - Track excited states across geometries using spin, symmetry and subspace
   overlaps in aligned orbital bases. Flag crossings and uncertain assignments.
-- Expose response vectors where physically meaningful so users can check
-  the state identity of LR and EOM roots independently of energy proximity.
 
 ## Solver diagnostics and resource costs
 

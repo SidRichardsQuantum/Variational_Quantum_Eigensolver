@@ -44,6 +44,7 @@ from .io_utils import (
     save_run_record,
 )
 from .optimizer import get_optimizer_stepsize
+from .response import response_states
 
 
 def _json_safe_complex_matrix(M: np.ndarray, *, tol: float = 1e-14):
@@ -66,7 +67,8 @@ def _solve_generalized_evp(
     *,
     eps: float,
     k: int,
-) -> Tuple[List[float], Dict[str, Any]]:
+    return_states: bool = False,
+) -> Tuple[List[float], Dict[str, Any], np.ndarray | None]:
     A = 0.5 * (A + A.conj().T)
     S = 0.5 * (S + S.conj().T)
 
@@ -87,9 +89,10 @@ def _solve_generalized_evp(
     At = X.conj().T @ A @ X
     At = 0.5 * (At + At.conj().T)
 
-    w = np.linalg.eigvalsh(At)
-    w = np.real(w)
-    w_sorted = np.sort(w)
+    if return_states:
+        w_sorted, vectors = np.linalg.eigh(At)
+    else:
+        w_sorted = np.linalg.eigvalsh(At)
 
     k_eff = int(max(1, k))
     w_out = [float(x) for x in w_sorted[:k_eff]]
@@ -103,7 +106,8 @@ def _solve_generalized_evp(
         "S_eig_max_kept": float(sk.max()),
         "S_condition_kept": float((sk.max() / sk.min()) if sk.min() > 0 else np.inf),
     }
-    return w_out, diag
+    coefficients = X @ vectors[:, :k_eff] if return_states else None
+    return w_out, diag, coefficients
 
 
 def _state_to_ket(state_or_rho: np.ndarray) -> np.ndarray:
@@ -147,6 +151,7 @@ def run_lr_vqe(
     ansatz_kwargs=None,
     fd_eps: float = 1e-3,
     eps: float = 1e-10,
+    return_states: bool = False,
     force: bool = False,
     plot: bool = False,
     show: bool = True,
@@ -176,6 +181,10 @@ def run_lr_vqe(
         Finite-difference displacement used to estimate tangent vectors.
     eps:
         Numerical cutoff used when conditioning the overlap matrix.
+    return_states:
+        Include normalized tangent D c directions in
+        states_real and states_imag, one row per root. Check overlaps and
+        Rayleigh energies independently before interpreting these as states.
     force:
         Recompute instead of reusing a matching cached result.
     plot, show, save:
@@ -246,6 +255,8 @@ def run_lr_vqe(
         "approx": "tangent_tda",
     }
 
+    if return_states:
+        cfg["return_states"] = True
     sig = run_signature(cfg)
     prefix = make_filename_prefix(
         cfg, noisy=False, seed=int(seed), hash_str=sig, algo="lr"
@@ -350,7 +361,9 @@ def run_lr_vqe(
     S = 0.5 * (S + S.conj().T)
     A = 0.5 * (A + A.conj().T)
 
-    omegas, diag = _solve_generalized_evp(A, S, eps=float(eps), k=int(k))
+    omegas, diag, coefficients = _solve_generalized_evp(
+        A, S, return_states=return_states, eps=float(eps), k=int(k)
+    )
     energies = [float(E0 + w) for w in omegas]
 
     result: Dict[str, Any] = {
@@ -377,6 +390,8 @@ def run_lr_vqe(
         },
     }
 
+    if coefficients is not None:
+        result.update(response_states(D @ coefficients, "tangent"))
     save_run_record(prefix, {"config": cfg, "result": result})
 
     if want_plot:

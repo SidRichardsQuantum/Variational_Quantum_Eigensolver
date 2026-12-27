@@ -190,3 +190,46 @@ def spin_summed_1rdm(problem, state):
                 for q, right in enumerate(ops):
                     gamma[p, q] += (left.conj().T @ right).multiply(state.T).sum()
     return gamma
+
+
+def identify_excitation(problem, state, *, electrons, twice_ms, energy_Ha):
+    """Compare a normalized ket and reported energy to a small exact sector.
+
+    Sum probabilities across degenerate levels (within 1e-8 Ha). A label
+    requires 90% of the *full* ket weight and a reported energy consistent
+    with its Rayleigh quotient within 1e-8 Ha. This identifies the dominant
+    level, without implying that the ket is an exact eigenstate.
+    """
+    import pennylane as qml
+
+    state = _validated_state(state, 2**problem.num_qubits)
+    if state.ndim != 1 or not np.isfinite(energy_Ha):
+        raise ValueError("Expected a statevector and finite reported energy")
+    sector = dict(electrons=electrons, twice_ms=twice_ms)
+    exact = reference_spectrum(problem, **sector)
+    weights = abs(exact["eigenvectors"].conj().T @ state) ** 2
+    levels: list[float] = []
+    overlaps: list[float] = []
+    for energy, weight in zip(exact["energies_Ha"], weights):
+        if not levels or energy - levels[-1] > 1e-8:
+            levels.append(float(energy))
+            overlaps.append(0.0)
+        overlaps[-1] += float(weight)
+    action = (
+        qml.matrix(problem.hamiltonian, wire_order=range(problem.num_qubits)) @ state
+    )
+    expectation = float(np.vdot(state, action).real)
+    diagnostics = state_diagnostics(
+        state, problem.num_qubits, mapping=problem.mapping, **sector
+    )
+    assignment = f"E{np.argmax(overlaps)}" if max(overlaps) >= 0.9 else "mixed"
+    if diagnostics["sector_weight"] < 0.9 or abs(expectation - energy_Ha) > 1e-8:
+        assignment = "unverified"
+    return dict(
+        **diagnostics,
+        levels_Ha=levels,
+        overlaps=overlaps,
+        assignment=assignment,
+        expectation_Ha=expectation,
+        variance_Ha2=float(np.linalg.norm(action - expectation * state) ** 2),
+    )

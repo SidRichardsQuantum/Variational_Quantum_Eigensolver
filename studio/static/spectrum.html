@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Excitation spectra · VQE Experiment Studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/spectrum.css">
+  <script type="module" src="/spectrum.mjs"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true">ψ</span><strong>VQE Experiment Studio</strong></div>
+    <a class="replay-link" href="/">← Experiment composer</a>
+  </header>
+  <main class="spectra">
+    <div class="eyebrow">SPECTROSCOPY / RECORDED BENCHMARK</div>
+    <h1>First excitation spectra</h1>
+    <p id="status" class="muted" role="status">Loading recorded runs…</p>
+    <div id="results" hidden>
+      <div class="controls">
+        <label>Molecule<select id="molecule"><option value="H2">H₂</option><option>LiH</option></select></label>
+        <label>Updates<select id="steps"><option>60</option><option>30</option></select></label>
+        <label>Seed<select id="seed"><option>0</option><option>1</option><option>2</option></select></label>
+        <label>Energy axis<select id="axis"><option value="absolute">Total energy</option><option value="gap">Excitation gap</option></select></label>
+        <button id="export">Export comparison ↓ JSON</button>
+      </div>
+      <section class="panel">
+        <div class="heading"><h2 id="target"></h2><span class="muted">Dashed lines mark exact levels · Ha</span></div>
+        <div class="scroll"><svg id="chart" viewBox="0 0 900 282" role="img" aria-label="Exact levels and six estimated transitions"></svg></div>
+        <p id="levels" class="muted"></p>
+      </section>
+      <h2>State identification</h2>
+      <p class="muted">Select a method to inspect its vector. Shading shows squared overlap with each exact level. The error compares the reported gap with E1 − E0.</p>
+      <div class="table-scroll">
+        <table><thead><tr><th>Method</th><th>Gap · Ha</th><th>|Error| · mHa</th><th>Assignment</th><th>E0</th><th>E1</th><th>E2</th><th>E3</th><th>⟨S²⟩</th><th>Strength f</th></tr></thead>
+          <tbody id="methods"></tbody>
+        </table>
+      </div>
+      <section class="panel" id="detail" aria-live="polite"></section>
+      <p class="muted">A level label requires at least 90% overlap. Mixed vectors share weight across levels. Unverified roots fail the sector or energy check. Oscillator strengths (f) require orthogonal initial and final states. A dash means unavailable.</p>
+    </div>
+  </main>
+</body>
+</html>

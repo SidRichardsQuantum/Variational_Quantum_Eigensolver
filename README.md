@@ -177,7 +177,7 @@ python -m qite run --molecule H2 --steps 75 --dtau 0.2
 python -m qite run-qrte --molecule H2 --steps 20 --dt 0.05
 ```
 
-### Replay the H₂ excitation in Studio
+### Compare excitation spectra in Studio
 
 From a source checkout with the package installed, launch Studio.
 
@@ -185,7 +185,11 @@ From a source checkout with the package installed, launch Studio.
 python -m studio
 ```
 
-Open the local URL printed in the terminal and select **Explore the H₂ excitation replay**.
+Open the local URL and select **Compare spectra** to compare six methods on
+H₂ or LiH. Select a method to check its reported energy against the reconstructed
+vector. See the [Studio guide](docs/studio.md) for the assignment rules.
+
+For a closer look at the QSE operator pool, select **Explore the H₂ excitation replay**.
 Follow the second QSE state in the recorded run. With **Include exchange operators**
 cleared, it reaches E3 and has 0% overlap with the target E1. Select the checkbox
 to add both exchanges. QSE uses the same VQE reference and now reaches E1 at −0.532479 Ha with

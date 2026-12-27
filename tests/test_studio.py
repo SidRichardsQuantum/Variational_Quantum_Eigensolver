@@ -1,5 +1,6 @@
 """Studio boundary tests, including real H2 cache integration."""
 
+import csv
 import inspect
 import json
 import threading
@@ -696,3 +697,32 @@ def test_varqrte_replay_and_cache():
         saved_trajectory(row)
     with pytest.raises(ValueError, match="dt"):
         adapter.normalize({"method": "varqrte", "settings": {"dt": 0}})
+
+
+def test_spectrum_replay_matches_published_runs():
+    root = Path(__file__).resolve().parents[1]
+    data = json.loads((root / "studio/spectrum.json").read_text())
+    table = root / "notebooks/benchmarks/_artifacts/tables/excited_state_spectrum.csv"
+    with table.open(newline="") as stream:
+        published = {
+            (r["molecule"], int(r["steps"]), int(r["seed"]), r["method"]): r
+            for r in csv.DictReader(stream)
+        }
+    assert len(published) == 72
+    for molecule, system in data.items():
+        assert len(system["levels"]) == 4
+        assert system["levels"][1]["oscillator_strength"] < 1e-10
+        assert system["levels"][2]["oscillator_strength"] > 0.01
+        for row in system["rows"]:
+            reference = published.pop(
+                (molecule, row["steps"], row["seed"], row["method"])
+            )
+            assert row["gap_Ha"] == pytest.approx(float(reference["gap_Ha"]), abs=1e-8)
+            assert sum(row["overlaps"]) == pytest.approx(row["sector_weight"])
+            if reference["assignment"] != "unverified":
+                assert row["assignment"] == reference["assignment"]
+            if row["method"] == "LR-VQE":
+                assert row["assignment"] == "E1"
+            if row["method"] == "EOM-VQE":
+                assert row["assignment"] == "unverified"
+    assert not published

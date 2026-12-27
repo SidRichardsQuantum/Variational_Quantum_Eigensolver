@@ -585,12 +585,38 @@ Require a converged noiseless VQE reference.
 - QSE
 - EOM-QSE
 
-To inspect QSE states in Python, pass `return_states=True` to `vqe.qse.run_qse`.
+Pass `return_states=True` to `run_qse`, `run_lr_vqe`, `run_eom_vqe` or
+`run_eom_qse` to cache and return vectors alongside the energies.
 Reconstruct state `i` in eigenvalue order from the returned rows:
 
 ```python
 state = np.asarray(result["states_real"][i]) + 1j * np.asarray(result["states_imag"][i])
 ```
+
+QSE includes the lowest projected state. For the response methods, row zero
+is the first returned response root. The normalized directions use the
+tangent basis for LR-VQE, both tangent and conjugate tangent blocks for
+EOM-VQE and the right operator-space eigenvector for EOM-QSE. A response
+energy can differ from its direction’s energy expectation.
+
+```python
+import numpy as np
+from common import identify_excitation, resolve_problem
+from vqe import run_lr_vqe
+
+problem = resolve_problem(molecule="H2")
+result = run_lr_vqe(molecule="H2", ansatz_name="UCCSD", k=1, return_states=True)
+state = np.array(result["states_real"][0]) + 1j * np.array(result["states_imag"][0])
+report = identify_excitation(
+    problem, state, electrons=2, twice_ms=0, energy_Ha=result["eigenvalues"][0]
+)
+print(report["assignment"], report["overlaps"], report["variance_Ha2"])
+```
+
+Use the same geometry, active space and mapping for both calculations.
+The dense reference groups degenerate levels within 10⁻⁸ Ha. A dominant
+level requires 90% weight. An energy mismatch above 10⁻⁸ Ha or sector
+weight below 90% leaves the root unverified.
 
 The [H₂ excited-state notebook](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H2/Excited_State_Identification.ipynb)
 uses these vectors to calculate overlaps with exact sector eigenstates.
@@ -1015,6 +1041,80 @@ from common import spin_summed_1rdm
 gamma = spin_summed_1rdm(problem, psi)
 natural_occupations = np.linalg.eigvalsh(gamma)[::-1]
 ```
+
+### Finite-shot permanent dipoles
+
+Use `estimate_dipole` with a normalized statevector or density matrix in
+the resolved molecule’s wire order. This simulator uses closed-shell
+PennyLane molecular orbitals and checks that they reproduce the supplied
+Hamiltonian. Components are signed and follow the input x, y, z axes.
+
+```python
+from common import estimate_dipole, reference_spectrum, resolve_problem
+
+lih = resolve_problem(molecule="LiH", active_electrons=2, active_orbitals=2)
+ground = reference_spectrum(lih, electrons=2, twice_ms=0)["eigenvectors"][:, 0]
+result = estimate_dipole(lih, ground, shots=10_000, seed=0)
+print(result["total"])                   # x, y, z in debye
+print(result["standard_error"])          # one standard error per axis
+print(result["confidence_interval_95"])  # three [lower, upper] pairs
+```
+
+The registry LiH bond points along +z, with Li at the coordinate origin.
+For a different geometry, supply `origin=[x, y, z]` in the problem's length
+unit. The origin matters for charged molecules. Each total component adds
+`active_electronic`, `frozen_core` and `nuclear`. Only the active electronic
+term requires shots. Its identity offset is included exactly.
+
+#### Allocating the shot budget
+
+Choose how to divide one total budget across distinct nonidentity Pauli
+words. A word shared across axes uses the same outcomes for all three.
+
+| `allocation` | How the estimator assigns shots |
+| --- | --- |
+| `"uniform"` (default) | Split evenly across words. |
+| `"coefficient_weighted"` | Weight each word by the Euclidean norm of its three dipole coefficients. |
+| `"variance_aware"` | Multiply the coefficient norm by the word's estimated standard deviation from a pilot sample. |
+
+```python
+adaptive = estimate_dipole(
+    lih, ground, shots=10_000, seed=0,
+    allocation="variance_aware", pilot_shots=100,
+)
+print(adaptive["pilot_shots_used"], adaptive["estimation_shots_used"])
+```
+
+In variance-aware mode, `pilot_shots` is the number of pilot measurements
+**per word**, included in `shots`. The default is 10% of the budget divided
+evenly across words, rounded down with a minimum of two per word. For a
+pilot with `k` positive outcomes in `m` shots, use `p = (k + 0.5)/(m + 1)`
+and standard deviation `2*sqrt(p*(1-p))`. This gives positive weight even
+when every pilot outcome agrees. The allocation targets the sum of the
+three component variances. Pilot cost and sampling noise can outweigh
+the benefit for some states.
+
+All strategies reserve two fresh estimation shots per word and distribute
+the remaining budget proportionally, rounding by largest remainder. Only
+these fresh samples enter the dipole, covariance and confidence intervals.
+This keeps the estimate unbiased conditional on the pilot. A budget too
+small to meet both minimums raises `ValueError`.
+
+Each entry in `measurements` records the word in wire order and its three
+coefficients in debye. Pilot counts (`pilot_shots`, `pilot_plus_count`)
+are separate from estimation counts (`shots`, `plus_count`). With `n`
+estimation shots and `k` positive estimation outcomes, multiply the
+coefficients by `2*k/n - 1` and sum over words, then add `identity_offset`
+to recover the active electronic estimate. The top-level `shots_used`
+includes both stages. A constant operator uses zero shots.
+
+The sample covariance matrix (debye²) includes correlations between axes.
+The conservative 95% Hoeffding intervals apply to each component separately
+and remain valid when every observed outcome is identical. They cover shot
+noise for the supplied state only. State preparation, active-space and basis
+errors require separate checks.
+
+### Transition dipoles
 
 For electric-dipole absorption, pass orthogonal, normalized pure states in the
 same closed-shell PennyLane molecular orbital basis used to build the resolved

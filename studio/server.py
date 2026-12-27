@@ -54,6 +54,13 @@ def make_server(host="127.0.0.1", port=8000):
             path = urlsplit(self.path).path
             if path == "/api/catalogue":
                 self.send(200, json_bytes({**catalogue(), "submission_token": token}))
+            elif path == "/api/replays/spectrum":
+                try:
+                    data = (STATIC.parent / "spectrum.json").read_bytes()
+                except OSError:
+                    self.send(404, json_bytes({"error": "Spectrum unavailable"}))
+                    return
+                self.send(200, data)
             elif path == "/api/replays/h2-excitation":
                 table = (
                     STATIC.parents[1]
@@ -124,6 +131,9 @@ def make_server(host="127.0.0.1", port=8000):
                 "/",
                 "/app.js",
                 "/h2-excitation.html",
+                "/spectrum.html",
+                "/spectrum.mjs",
+                "/spectrum.css",
                 "/h2-excitation.mjs",
                 "/model.mjs",
                 "/style.css",

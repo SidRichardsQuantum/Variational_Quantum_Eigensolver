@@ -6,6 +6,38 @@ only computational implementation. No generative AI, image generation, frontend
 framework, Node runtime, or web dependency is added to `pip install vqe-pennylane`.
 The studio runs from a source checkout; it is not installed in the Python wheel.
 
+### Compare first excitations
+
+Select **Compare spectra** to inspect recorded H₂ (0.7414 Å) and LiH (1.6 Å)
+calculations. Each comparison holds the molecule, Adam updates and seed
+fixed across VQD, SSVQE, QSE, LR-VQE, EOM-VQE and EOM-QSE. The exact
+reference uses two active electrons in two spatial orbitals at zero spin
+projection. The open circle marks the starting energy and the filled circle
+marks the reported final energy. Switch to gaps to subtract each method’s
+starting energy. **Export comparison** saves all six rows and the exact
+reference as JSON.
+
+Each heatmap cell gives the squared overlap with an exact energy level.
+A label requires at least 90% of the vector in one level. **Mixed** means
+no single level qualifies. **Unverified** means less than 90% sector weight
+or a difference above 10⁻⁸ Ha between the reported final energy and the
+vector’s energy expectation. Inspect variance to check how closely the
+vector approximates an eigenstate. For H₂ at 60 updates, LR-VQE and
+EOM-VQE both point to the triplet E1, but the EOM-VQE energy differs from
+its vector expectation by about 605 mHa.
+
+Exact oscillator strengths use transitions from E0. Estimated strengths
+use the solver's orthogonal initial and final states when available.
+Response directions alone do not supply this pair. Values near zero can
+reflect numerical roundoff.
+
+The page loads the recorded data once and changes selections locally.
+Run `python -m studio.spectrum` from the checkout to regenerate
+`studio/spectrum.json` using the solver caches. The original benchmark
+tables retain the assignments available when they were published.
+
+### Replay the H₂ operator pools
+
 Open **Explore the H₂ excitation replay** in the Studio header to compare two
 recorded QSE runs. Toggle **Include exchange operators** to see which exact
 energy level each pool recovers in the two-electron, zero-spin-projection

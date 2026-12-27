@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased]
+
+## [0.3.41] - December 27, 2026
+
+- Estimate signed Cartesian molecular dipoles with `common.estimate_dipole`.
+  Report active electronic, frozen-core and nuclear contributions in debye,
+  along with shot noise, covariance and componentwise 95% confidence intervals.
+- Choose uniform, coefficient-weighted or variance-aware shot allocation.
+  The variance-aware strategy counts pilot measurements against the total
+  budget and uses fresh samples for the estimate. Inspect both sets of
+  counts for each Pauli word.
+- Benchmark LiH dipole measurements in 1,350 simulated trials across five
+  bond lengths, three shot budgets, three allocation strategies and 30 seeds.
+  Publish bias, RMSE, interval coverage and cost. Uniform allocation had the
+  lowest pooled sampling RMSE at each budget on this four-qubit grid.
+
+- Compare six first-excitation methods in Studio across 72 recorded H₂ and
+  LiH runs. Inspect exact levels, transition gaps, spin, overlap heatmaps
+  and available oscillator strengths. Export the selected comparison as JSON.
+- Add opt-in response vectors to LR-VQE, EOM-VQE and EOM-QSE. Use
+  `common.identify_excitation` to check sector weight, degenerate-level
+  overlaps, energy expectation and variance. Flag mixed vectors and
+  unverified roots separately.
+
 ## [0.3.40] - December 21, 2026
 
 - Compare first-excitation estimates from VQD, SSVQE, QSE, LR-VQE,

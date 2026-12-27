@@ -39,6 +39,31 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}")
                 expect(page.locator("#connection")).to_have_text("Python connected")
+                page.get_by_role("link", name="Compare spectra").click()
+                expect(page.locator("#methods tr")).to_have_count(6)
+                expect(page.locator("#detail")).to_contain_text("LR-VQE · E1")
+                page.get_by_role("button", name="EOM-VQE").click()
+                expect(page.locator("#detail")).to_contain_text("unverified")
+                expect(page.locator("#detail")).to_contain_text("differs")
+                requests = []
+                page.on("request", lambda request: requests.append(request.url))
+                page.select_option("#molecule", "LiH")
+                page.select_option("#seed", "2")
+                page.select_option("#steps", "30")
+                page.select_option("#axis", "gap")
+                expect(page.locator("#chart")).to_contain_text("E0 · 0.000000")
+                expect(page.locator("#methods")).to_contain_text("mixed")
+                assert not any("/api/" in url for url in requests)
+                with page.expect_download() as download:
+                    page.locator("#export").click()
+                comparison = json.loads(download.value.path().read_text())
+                assert comparison["molecule"] == "LiH"
+                assert len(comparison["rows"]) == 6
+                assert all(
+                    row["steps"] == 30 and row["seed"] == 2
+                    for row in comparison["rows"]
+                )
+                page.get_by_role("link", name="Experiment composer").click()
                 page.get_by_role(
                     "link", name="Explore the H₂ excitation replay"
                 ).click()

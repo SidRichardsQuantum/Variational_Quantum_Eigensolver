@@ -1,0 +1,21 @@
+main.spectra {display:block; max-width:1120px; margin:auto; padding:32px 4%}
+.controls,.heading {display:flex; flex-wrap:wrap; gap:12px; align-items:end; justify-content:space-between}
+.controls label {flex:1 0 104px; margin:0}
+.controls button {color:var(--accent); min-height:40px}
+.panel {margin:22px 0; padding:18px; border:1px solid var(--line); border-radius:12px; background:var(--panel)}
+.heading {align-items:center; margin-bottom:12px}
+.heading h2 {margin:0}
+.scroll {overflow-x:auto}
+svg {min-width:690px}
+svg .target {fill:var(--accent); font-weight:bold}
+table {min-width:860px}
+td,th {vertical-align:middle; text-align:right; white-space:nowrap}
+th:first-child, td:first-child, th:nth-child(4), td:nth-child(4) {text-align:left}
+td button {padding:6px 9px}
+button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
+.high {background:#247368}
+.mid {background:#214851}
+.low {background:#1a2733}
+.warning {color:#ffca89}
+#levels {display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:0; font-size:12px}
+#detail p {line-height:1.65; margin-bottom:0}

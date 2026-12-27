@@ -20,6 +20,12 @@ END = "<!-- benchmark-artifacts:end -->"
 
 FIGURE_SPECS = [
     {
+        "title": "LiH Dipole Precision at Equal Shot Budgets",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 15,
+        "target": FIGURES / "lih_dipole_precision.png",
+    },
+    {
         "title": "H2 QPE Calibration Map",
         "notebook": "qpe/H2/Calibration_Decision_Map.ipynb",
         "cell": 13,
@@ -100,6 +106,18 @@ FIGURE_SPECS = [
 ]
 
 TABLE_SPECS = [
+    {
+        "title": "LiH Dipole Sampling Across Five Distances",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 13,
+        "target": "lih_dipole_trials",
+    },
+    {
+        "title": "LiH Dipole Sampling by Distance",
+        "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+        "cell": 14,
+        "target": "lih_dipole_by_bond",
+    },
     {
         "title": "First Excitation in H2 and LiH",
         "notebook": "comparisons/multi_molecule/Excited_State_Spectrum.ipynb",

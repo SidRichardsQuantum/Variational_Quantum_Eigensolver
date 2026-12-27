@@ -28,8 +28,10 @@ _EXPORTS: LazyExports = {
     "get_molecule_config": ("common.molecules", "get_molecule_config"),
     "reference_spectrum": ("common.sectors", "reference_spectrum"),
     "state_diagnostics": ("common.sectors", "state_diagnostics"),
+    "identify_excitation": ("common.sectors", "identify_excitation"),
     "spin_summed_1rdm": ("common.sectors", "spin_summed_1rdm"),
     "transition_dipole": ("common.dipole", "transition_dipole"),
+    "estimate_dipole": ("common.dipole", "estimate_dipole"),
     "lih_dipole": ("common.dipole", "lih_dipole"),
     "energy_variance": ("common.sectors", "energy_variance"),
     # Geometry

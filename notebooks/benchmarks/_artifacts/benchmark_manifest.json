@@ -2,6 +2,11 @@
   "description": "Curated benchmark artifacts exported from saved benchmark notebook outputs. Raw results/ and images/ files are local caches, not this published evidence set.",
   "figures": [
     {
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "path": "_artifacts/figures/lih_dipole_precision.png",
+      "title": "LiH Dipole Precision at Equal Shot Budgets"
+    },
+    {
       "notebook": "qpe/H2/Calibration_Decision_Map.ipynb",
       "path": "_artifacts/figures/h2_qpe_calibration.png",
       "title": "H2 QPE Calibration Map"
@@ -69,6 +74,18 @@
   ],
   "schema_version": 1,
   "tables": [
+    {
+      "csv": "_artifacts/tables/lih_dipole_trials.csv",
+      "md": "_artifacts/tables/lih_dipole_trials.md",
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "title": "LiH Dipole Sampling Across Five Distances"
+    },
+    {
+      "csv": "_artifacts/tables/lih_dipole_by_bond.csv",
+      "md": "_artifacts/tables/lih_dipole_by_bond.md",
+      "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
+      "title": "LiH Dipole Sampling by Distance"
+    },
     {
       "csv": "_artifacts/tables/excited_state_spectrum.csv",
       "md": "_artifacts/tables/excited_state_spectrum.md",

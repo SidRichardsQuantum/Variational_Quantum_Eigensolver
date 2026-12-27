@@ -12,6 +12,7 @@ artifacts and should not be treated as published benchmark data.
 | Which solver finds the first sector excitation? | `comparisons/multi_molecule/Excited_State_Spectrum.ipynb` | H₂ and LiH gap errors, assignments, state diagnostics and timings across six solvers. |
 | Which method should I use on H2? | `comparisons/H2/Cross_Method_Comparison.ipynb` | Cross-method energy, error, runtime, and cache diagnostics. |
 | How reproducible are H2 runs? | `comparisons/H2/Reproducibility_Benchmark.ipynb` | Seed spread, noisy/noiseless variation, and cache timing. |
+| Which shot allocation gives the most precise LiH dipole? | `vqe/LiH/Active_Space_Stretch.ipynb` | Bias, sampling RMSE, interval coverage and cost. The pooled table links to a CSV of all 1,350 trials. |
 | How many qubits does a LiH bond stretch need? | `vqe/LiH/Active_Space_Stretch.ipynb` | Frozen-core limit, all fixed virtual-orbital selections, and VQE energy and signed dipole for the smallest passing register. |
 | Which method should I use on LiH? | `comparisons/LiH/Cross_Method_Comparison.ipynb` | Active-space LiH VQE, VarQITE, and QPE comparison. |
 | How reproducible are LiH runs? | `comparisons/LiH/Reproducibility_Benchmark.ipynb` | Per-seed spread, noisy/noiseless variation, and cache timing. |
@@ -34,6 +35,21 @@ artifacts and should not be treated as published benchmark data.
 | How do excited-state solvers compare? | `vqe/H2/SSVQE_Comparisons.ipynb` and `vqe/H2/VQD_Comparisons.ipynb` | Excited-state variational solver comparisons. |
 | How do H3+ ansatzes compare? | `vqe/H3plus/Ansatz_Comparison_Noiseless.ipynb` and `vqe/H3plus/Ansatz_Comparison_Noisy.ipynb` | Noiseless/noisy H3+ ansatz comparison. |
 
+## Reading the LiH dipole results
+
+Uniform allocation had the lowest pooled sampling RMSE at each budget.
+At 10,000 shots, variance-aware allocation led at four distances, while
+the larger error at 3.0 Å reversed the pooled ranking. These are observed
+results for 30 seeds per setting. The conservative 95% intervals covered
+the exact prepared-state dipole in every trial. Neither coverage nor sampling
+RMSE measures the active-space error, which reached 1.058 D at 3.0 Å.
+
+The [trial CSV](_artifacts/tables/lih_dipole_trials.csv) separates sampling,
+preparation, reference and active-space errors. The
+[per-distance CSV](_artifacts/tables/lih_dipole_by_bond.csv) aggregates
+30 seeds per row. Shot budgets include pilots. Times are in seconds and
+dipoles in debye.
+
 ## Refreshing the published figures and tables
 
 Run the relevant notebooks and save their outputs, then run
@@ -45,6 +61,12 @@ three seeds per setting and the CSV preserves each solver call.
 <!-- benchmark-artifacts:start -->
 
 ## Curated Figures
+
+### LiH Dipole Precision at Equal Shot Budgets
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+![LiH Dipole Precision at Equal Shot Budgets](_artifacts/figures/lih_dipole_precision.png)
 
 ### H2 QPE Calibration Map
 
@@ -125,6 +147,78 @@ Source notebook: `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb`
 ![Low-Qubit VQE Benchmark](_artifacts/figures/low_qubit_vqe.png)
 
 ## Curated Tables
+
+### LiH Dipole Sampling Across Five Distances
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+CSV artifact: `_artifacts/tables/lih_dipole_trials.csv`
+
+| shots | allocation | n_runs | bias_D | rmse_D | coverage | total_rmse_D | pilot_shots | estimation_shots | mean_runtime_s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1000 | uniform | 150 | 0.0080483 | 0.2426 | 1 | 0.66636 | 0 | 1000 | 0.026175 |
+| 1000 | coefficient_weighted | 150 | 0.021649 | 0.28624 | 1 | 0.69526 | 0 | 1000 | 0.026821 |
+| 1000 | variance_aware | 150 | -0.048406 | 0.25635 | 1 | 0.62882 | 96 | 904 | 0.027062 |
+| 10000 | uniform | 150 | 0.01169 | 0.086265 | 1 | 0.61579 | 0 | 10000 | 0.027892 |
+| 10000 | coefficient_weighted | 150 | 0.0053289 | 0.090557 | 1 | 0.61545 | 0 | 10000 | 0.031751 |
+| 10000 | variance_aware | 150 | -0.0038164 | 0.090939 | 1 | 0.59039 | 1000 | 9000 | 0.030957 |
+| 100000 | uniform | 150 | 0.0024617 | 0.026607 | 1 | 0.60269 | 0 | 100000 | 0.027138 |
+| 100000 | coefficient_weighted | 150 | 0.0035071 | 0.030022 | 1 | 0.60377 | 0 | 100000 | 0.027231 |
+| 100000 | variance_aware | 150 | 0.0019372 | 0.031334 | 1 | 0.6027 | 10000 | 90000 | 0.028716 |
+
+### LiH Dipole Sampling by Distance
+
+Source notebook: `vqe/LiH/Active_Space_Stretch.ipynb`
+
+CSV artifact: `_artifacts/tables/lih_dipole_by_bond.csv`
+
+| bond_A | shots | allocation | n_runs | bias_D | rmse_D | coverage | mean_width_D | total_rmse_D | pilot_shots | estimation_shots | mean_runtime_s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.2 | 1000 | uniform | 30 | -0.0024869 | 0.04919 | 1 | 2.3515 | 0.1313 | 0 | 1000 | 0.026282 |
+| 1.2 | 1000 | coefficient_weighted | 30 | 0.026794 | 0.1206 | 1 | 1.8423 | 0.14959 | 0 | 1000 | 0.026599 |
+| 1.2 | 1000 | variance_aware | 30 | 0.0022689 | 0.095434 | 1 | 2.0245 | 0.15097 | 96 | 904 | 0.029172 |
+| 1.2 | 10000 | uniform | 30 | 0.0033719 | 0.017079 | 1 | 0.74359 | 0.1171 | 0 | 10000 | 0.026822 |
+| 1.2 | 10000 | coefficient_weighted | 30 | -0.0013383 | 0.035393 | 1 | 0.58244 | 0.12569 | 0 | 10000 | 0.030708 |
+| 1.2 | 10000 | variance_aware | 30 | 0.0029684 | 0.016511 | 1 | 0.77148 | 0.11743 | 1000 | 9000 | 0.025589 |
+| 1.2 | 100000 | uniform | 30 | 0.0011588 | 0.0046309 | 1 | 0.23515 | 0.1182 | 0 | 100000 | 0.025291 |
+| 1.2 | 100000 | coefficient_weighted | 30 | 0.0017099 | 0.011903 | 1 | 0.18418 | 0.11815 | 0 | 100000 | 0.02678 |
+| 1.2 | 100000 | variance_aware | 30 | 0.0015377 | 0.005722 | 1 | 0.33627 | 0.11786 | 10000 | 90000 | 0.029212 |
+| 1.6 | 1000 | uniform | 30 | -0.0045743 | 0.088109 | 1 | 2.6391 | 0.2231 | 0 | 1000 | 0.026607 |
+| 1.6 | 1000 | coefficient_weighted | 30 | 0.032422 | 0.18358 | 1 | 2.169 | 0.24674 | 0 | 1000 | 0.026168 |
+| 1.6 | 1000 | variance_aware | 30 | 0.0079009 | 0.11142 | 1 | 2.4282 | 0.22231 | 96 | 904 | 0.025557 |
+| 1.6 | 10000 | uniform | 30 | 0.0037354 | 0.030063 | 1 | 0.83457 | 0.19895 | 0 | 10000 | 0.030847 |
+| 1.6 | 10000 | coefficient_weighted | 30 | 0.0034943 | 0.057668 | 1 | 0.68584 | 0.20518 | 0 | 10000 | 0.037883 |
+| 1.6 | 10000 | variance_aware | 30 | 0.0034638 | 0.026581 | 1 | 0.98001 | 0.19873 | 1000 | 9000 | 0.027736 |
+| 1.6 | 100000 | uniform | 30 | 0.0023504 | 0.0090871 | 1 | 0.26391 | 0.19828 | 0 | 100000 | 0.025254 |
+| 1.6 | 100000 | coefficient_weighted | 30 | 0.0038008 | 0.01519 | 1 | 0.21688 | 0.19719 | 0 | 100000 | 0.026541 |
+| 1.6 | 100000 | variance_aware | 30 | 0.0027599 | 0.010372 | 1 | 0.43405 | 0.19793 | 10000 | 90000 | 0.027249 |
+| 2 | 1000 | uniform | 30 | -0.019269 | 0.13991 | 1 | 2.9605 | 0.43092 | 0 | 1000 | 0.025669 |
+| 2 | 1000 | coefficient_weighted | 30 | 0.052565 | 0.24597 | 1 | 2.5104 | 0.41324 | 0 | 1000 | 0.028833 |
+| 2 | 1000 | variance_aware | 30 | -0.068955 | 0.19881 | 1 | 2.847 | 0.49424 | 96 | 904 | 0.024976 |
+| 2 | 10000 | uniform | 30 | 0.0068393 | 0.048619 | 1 | 0.93619 | 0.38494 | 0 | 10000 | 0.028326 |
+| 2 | 10000 | coefficient_weighted | 30 | 0.0047031 | 0.078777 | 1 | 0.79382 | 0.39202 | 0 | 10000 | 0.029692 |
+| 2 | 10000 | variance_aware | 30 | 0.0085222 | 0.037827 | 1 | 1.1835 | 0.38202 | 1000 | 9000 | 0.029873 |
+| 2 | 100000 | uniform | 30 | 0.0035576 | 0.013848 | 1 | 0.29605 | 0.38543 | 0 | 100000 | 0.027709 |
+| 2 | 100000 | coefficient_weighted | 30 | 0.001875 | 0.022098 | 1 | 0.25103 | 0.38751 | 0 | 100000 | 0.026337 |
+| 2 | 100000 | variance_aware | 30 | 0.0042619 | 0.015839 | 1 | 0.47505 | 0.3848 | 10000 | 90000 | 0.026422 |
+| 2.4 | 1000 | uniform | 30 | 0.013753 | 0.21151 | 1 | 3.3312 | 0.71852 | 0 | 1000 | 0.025135 |
+| 2.4 | 1000 | coefficient_weighted | 30 | -0.073622 | 0.29872 | 1 | 2.8895 | 0.82656 | 0 | 1000 | 0.026629 |
+| 2.4 | 1000 | variance_aware | 30 | -0.048437 | 0.24543 | 1 | 3.3082 | 0.78671 | 96 | 904 | 0.027761 |
+| 2.4 | 10000 | uniform | 30 | 0.01245 | 0.077321 | 1 | 1.0534 | 0.69234 | 0 | 10000 | 0.02742 |
+| 2.4 | 10000 | coefficient_weighted | 30 | 7.6215e-05 | 0.092426 | 1 | 0.91369 | 0.70657 | 0 | 10000 | 0.031804 |
+| 2.4 | 10000 | variance_aware | 30 | 0.0096195 | 0.060726 | 1 | 1.2973 | 0.69355 | 1000 | 9000 | 0.038985 |
+| 2.4 | 100000 | uniform | 30 | 0.0029938 | 0.023535 | 1 | 0.33312 | 0.69797 | 0 | 100000 | 0.031999 |
+| 2.4 | 100000 | coefficient_weighted | 30 | 0.0045382 | 0.03171 | 1 | 0.28893 | 0.69674 | 0 | 100000 | 0.029162 |
+| 2.4 | 100000 | variance_aware | 30 | 0.00064844 | 0.025532 | 1 | 0.42868 | 0.70039 | 10000 | 90000 | 0.034181 |
+| 3 | 1000 | uniform | 30 | 0.052819 | 0.4688 | 1 | 4.0471 | 1.2047 | 0 | 1000 | 0.027179 |
+| 3 | 1000 | coefficient_weighted | 30 | 0.070084 | 0.46008 | 1 | 3.4972 | 1.2164 | 0 | 1000 | 0.025879 |
+| 3 | 1000 | variance_aware | 30 | -0.13481 | 0.4553 | 1 | 3.8665 | 1.0206 | 96 | 904 | 0.027844 |
+| 3 | 10000 | uniform | 30 | 0.032054 | 0.16635 | 1 | 1.2798 | 1.1024 | 0 | 10000 | 0.026047 |
+| 3 | 10000 | coefficient_weighted | 30 | 0.019709 | 0.14723 | 1 | 1.1058 | 1.0877 | 0 | 10000 | 0.028665 |
+| 3 | 10000 | variance_aware | 30 | -0.043656 | 0.18775 | 1 | 1.2077 | 1.0308 | 1000 | 9000 | 0.032602 |
+| 3 | 100000 | uniform | 30 | 0.0022477 | 0.051865 | 1 | 0.40471 | 1.0617 | 0 | 100000 | 0.025436 |
+| 3 | 100000 | coefficient_weighted | 30 | 0.0056119 | 0.051384 | 1 | 0.34969 | 1.065 | 0 | 100000 | 0.027333 |
+| 3 | 100000 | variance_aware | 30 | 0.00047833 | 0.062178 | 1 | 0.38182 | 1.0605 | 10000 | 90000 | 0.026515 |
 
 ### First Excitation in H2 and LiH
 

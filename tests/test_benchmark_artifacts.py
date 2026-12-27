@@ -336,3 +336,77 @@ def test_excited_state_panel_distinguishes_energy_from_assignment():
     qse = states[states.method == "QSE"]
     assert (qse.loc[qse.molecule == "H2", "assignment"] == "E3").all()
     assert (qse.loc[qse.molecule == "LiH", "assignment"] == "E1").all()
+
+
+def test_lih_dipole_measurement_grid_and_error_budget():
+    tables = ARTIFACTS / "tables"
+    trials = pd.read_csv(tables / "lih_dipole_trials.csv")
+    groups = ["bond_A", "shots", "allocation"]
+    summary = pd.read_csv(tables / "lih_dipole_by_bond.csv").set_index(groups)
+    assert len(trials) == 1350 and len(summary) == 45
+    assert set(trials.bond_A) == {1.2, 1.6, 2.0, 2.4, 3.0}
+    assert set(trials.shots) == {1000, 10000, 100000}
+    assert set(trials.allocation) == {
+        "uniform",
+        "coefficient_weighted",
+        "variance_aware",
+    }
+    assert not trials.duplicated(groups + ["seed"]).any()
+    assert summary.index.is_unique
+    assert (trials.estimation_shots + trials.pilot_shots == trials.shots).all()
+    expected_pilot = (trials.shots // (10 * trials.pauli_words)) * trials.pauli_words
+    np.testing.assert_array_equal(
+        trials.pilot_shots,
+        expected_pilot.where(trials.allocation == "variance_aware", 0),
+    )
+    assert (trials.runtime_s > 0).all()
+    assert trials.covered.equals(
+        trials.prepared_D.between(trials.lower_D, trials.upper_D)
+    )
+    assert (trials.exact_active_D - trials.casci_D).abs().max() < 1e-5
+    scan = (
+        pd.read_csv(tables / "lih_active_space_stretch.csv")
+        .query("num_qubits == 4")
+        .set_index("bond_A")
+    )
+    for column, original in [
+        ("prepared_D", "vqe_D"),
+        ("casci_D", "casci_D"),
+        ("fci_D", "fci_D"),
+    ]:
+        np.testing.assert_allclose(
+            trials[column], trials.bond_A.map(scan[original]), atol=1e-6, rtol=0
+        )
+    for error, start, end in [
+        ("sampling_D", "estimate_D", "prepared_D"),
+        ("preparation_D", "prepared_D", "exact_active_D"),
+        ("reference_delta_D", "exact_active_D", "casci_D"),
+        ("active_space_D", "casci_D", "fci_D"),
+        ("total_D", "estimate_D", "fci_D"),
+    ]:
+        np.testing.assert_allclose(
+            trials[error], trials[start] - trials[end], atol=1e-12
+        )
+    for key, group in trials.groupby(groups):
+        row = summary.loc[key]
+        assert row.n_runs == 30 and set(group.seed) == set(range(30))
+        np.testing.assert_allclose(
+            [
+                row.bias_D,
+                row.rmse_D,
+                row.coverage,
+                row.total_rmse_D,
+                row.mean_width_D,
+                row.mean_runtime_s,
+            ],
+            [
+                group.sampling_D.mean(),
+                np.sqrt((group.sampling_D**2).mean()),
+                group.covered.mean(),
+                np.sqrt((group.total_D**2).mean()),
+                (group.upper_D - group.lower_D).mean(),
+                group.runtime_s.mean(),
+            ],
+            atol=1e-12,
+            rtol=0,
+        )

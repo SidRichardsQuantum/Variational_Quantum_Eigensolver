@@ -44,6 +44,7 @@ from .io_utils import (
     save_run_record,
 )
 from .optimizer import get_optimizer_stepsize
+from .response import response_states
 
 # ================================================================
 # JSON-safe helpers
@@ -285,7 +286,8 @@ def _solve_generalized_evp_nonhermitian(
     k: int,
     imag_tol: float,
     omega_eps: float,
-) -> Tuple[List[float], Dict[str, Any]]:
+    return_states: bool = False,
+) -> Tuple[List[float], Dict[str, Any], np.ndarray | None]:
     """
     Solve A c = ω S c where:
       - S is Hermitian positive semidefinite (overlap matrix)
@@ -320,10 +322,14 @@ def _solve_generalized_evp_nonhermitian(
     At = X.conj().T @ A @ X
 
     # General eigensolver (non-Hermitian)
-    w = np.linalg.eigvals(At)
+    if return_states:
+        w, vectors = np.linalg.eig(At)
+    else:
+        w = np.linalg.eigvals(At)
 
     # Sort by real part
-    w_sorted = w[np.argsort(np.real(w))]
+    order = np.argsort(w.real)
+    w_sorted = w[order]
 
     # Select physical-ish excitations: positive real, small imaginary part
     real_mask = np.abs(np.imag(w_sorted)) <= float(imag_tol)
@@ -364,7 +370,9 @@ def _solve_generalized_evp_nonhermitian(
             "Try increasing max_ops, relaxing imag_tol, or reducing eps."
         )
 
-    return excitations, diag
+    selected = order[real_mask & pos_mask][:k_eff]
+    coefficients = X @ vectors[:, selected] if return_states else None
+    return excitations, diag, coefficients
 
 
 # ================================================================
@@ -404,6 +412,7 @@ def run_eom_qse(
     imag_tol: float = 1e-10,
     omega_eps: float = 1e-12,
     # Caching controls
+    return_states: bool = False,
     force: bool = False,
 ) -> Dict[str, Any]:
     """
@@ -432,6 +441,10 @@ def run_eom_qse(
         Imaginary-part tolerance for accepting an eigenvalue as "real-ish".
     omega_eps
         Require Re(ω) > omega_eps for acceptance as a physical excitation.
+    return_states
+        Include normalized right commutator response Σ cᵢ Oᵢ |ψ⟩ directions in
+        states_real and states_imag, one row per root. Check overlaps and
+        Rayleigh energies independently before interpreting these as states.
     """
     ensure_dirs()
 
@@ -565,6 +578,8 @@ def run_eom_qse(
         "mapping": mapping_norm,
     }
 
+    if return_states:
+        cfg["return_states"] = True
     sig = run_signature(cfg)
     prefix = make_filename_prefix(
         cfg,
@@ -620,11 +635,12 @@ def run_eom_qse(
     # ------------------------------------------------------------
     # 6) Solve generalized non-Hermitian EVP A c = ω S c
     # ------------------------------------------------------------
-    omegas, diag = _solve_generalized_evp_nonhermitian(
+    omegas, diag, coefficients = _solve_generalized_evp_nonhermitian(
         A,
         S,
         eps=float(eps),
         k=int(k),
+        return_states=return_states,
         imag_tol=float(imag_tol),
         omega_eps=float(omega_eps),
     )
@@ -649,6 +665,10 @@ def run_eom_qse(
         },
     }
 
+    if coefficients is not None:
+        result.update(
+            response_states(np.column_stack(Opsi) @ coefficients, "commutator")
+        )
     save_run_record(prefix, {"config": cfg, "result": result})
     print(f"\n💾 Saved EOM-QSE run record: results/vqe/{prefix}.json\n")
 

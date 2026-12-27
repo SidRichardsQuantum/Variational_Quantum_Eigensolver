@@ -6,11 +6,6 @@ listed in the [package and Studio roadmap](../ROADMAP.md).
 
 ## Accuracy and measurement budgets
 
-- **Finite-shot LiH dipoles.** Compare uniform, coefficient-weighted and
-  variance-aware allocation at 1,000, 10,000 and 100,000 shots across 30 seeds
-  and five distances from 1.2 to 3.0 Å. Measure bias, RMSE, interval coverage
-  and cost. Use exact state expectations and CASCI to separate sampling,
-  preparation and active-space errors.
 - **QPE resource efficiency.** Vary ancillas, Trotter steps and preparation.
   Compare target-bin probability, depth, single- and two-qubit gate counts,
   controlled evolution cost and total gates for a 95% chance of at least one
