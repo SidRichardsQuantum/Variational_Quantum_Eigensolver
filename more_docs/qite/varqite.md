@@ -237,6 +237,41 @@ forwards the resolved spin reference into UCC construction. See
 [spin references](../common/problem_resolution.md#spin-references) for the
 scope of the spin constraint.
 
+## Stability diagnostics
+
+Pass `diagnostics=True` to `run_qite` or add `--diagnostics` to `qite run`.
+This enables a separate cache entry and one extra singular value decomposition
+per update. The stopping rule stays unchanged.
+
+Each entry in `result["varqite"]["diagnostics"]["history"]` describes one
+accepted update. Entry zero connects energies zero and one. Failed attempts
+are excluded. The history is empty for zero updates.
+
+| Field | Interpretation |
+| --- | --- |
+| `solver` | Backend actually used, including any fallback |
+| `metric_dimension`, `effective_rank` | Parameter count and number of raw metric singular values above dimension times float64 epsilon times the largest singular value |
+| `condition_number` | Largest divided by smallest raw singular value, or JSON `null` for a rank-deficient or empty metric |
+| `update_norm` | Euclidean length of the proposed parameter step |
+| `residual_norm` | Euclidean residual of the regularized linear system |
+| `unregularized_residual_norm` | Residual of that same velocity in the original system |
+| `energy_change` | Signed energy after the update minus energy before it |
+
+Compare the two residuals across `reg` values at a fixed starting state.
+A small solve residual and large original residual indicate that the
+diagonal shift materially changes the projected equation.
+
+The summary reports `energy_increases` above 1e-10 Ha and the final
+`eigenstate_residual` in Ha. The first matching status applies.
+
+1. `numerical_failure` preserves the termination message and last valid iterate.
+2. `eigenstate` means the residual is at most 1e-6 Ha. Excited states can pass.
+3. `stalled` flags a possible plateau when energy stopping fired above that
+   residual threshold. Check the requested tolerance and patience.
+4. `energy_increase` flags at least one uphill update. Inspect the trace and
+   try a smaller step if the increases persist.
+5. `budget_exhausted` means the remaining checks were inconclusive.
+
 ## Outputs
 
 `run_qite(...)` returns a dictionary with the final energy, convergence trace,
@@ -372,6 +407,7 @@ The implementation details live in:
 Related notebooks:
 
 - `notebooks/getting_started/07_getting_started_qite_h2.ipynb`
+- [VarQITE stability on H₂ and LiH](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/VarQITE_Stability.ipynb)
 - `notebooks/benchmarks/defaults/VarQITE_Default_Calibration.ipynb`
 - `notebooks/benchmarks/comparisons/H2/Cross_Method_Comparison.ipynb`
 - `notebooks/benchmarks/comparisons/LiH/Cross_Method_Comparison.ipynb`

@@ -259,10 +259,11 @@ Path: `notebooks/benchmarks/defaults/`
 
 ### QITE / VarQRTE Benchmarks
 
-Path: `notebooks/benchmarks/qite/H2/`
+Path: `notebooks/benchmarks/qite/`
 
 | Notebook | Purpose | Style |
 | -------- | ------- | ----- |
+| [`benchmarks/qite/VarQITE_Stability.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/VarQITE_Stability.ipynb) | Compare step sizes, regularization and linear solvers on H₂ and LiH against exact imaginary-time evolution | Mixed |
 | `benchmarks/qite/H2/Exact_QRTE_Benchmark.ipynb` | Exact-vs-VarQRTE quench benchmark on H2 | Mixed |
 
 Notes:
@@ -317,6 +318,7 @@ Notes:
 7. **Projected dynamics**
 
    - `getting_started/07_getting_started_qite_h2.ipynb`
+   - `benchmarks/qite/VarQITE_Stability.ipynb`
    - `getting_started/11_getting_started_qrte_h2.ipynb`
    - `benchmarks/qite/H2/Exact_QRTE_Benchmark.ipynb`
    - `qite/H2/Real_Time.ipynb`

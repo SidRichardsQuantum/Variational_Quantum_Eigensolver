@@ -31,6 +31,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
+from contextlib import redirect_stdout
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
@@ -270,6 +272,11 @@ def build_parser() -> argparse.ArgumentParser:
     run_p.add_argument("--force", action="store_true", help="Ignore cache and rerun.")
 
     # VarQITE numerics (must match cache keys)
+    run_p.add_argument(
+        "--diagnostics",
+        action="store_true",
+        help="Record metric, update and residual diagnostics.",
+    )
     run_p.add_argument("--fd-eps", type=float, default=1e-3)
     run_p.add_argument("--reg", type=float, default=1e-6)
     run_p.add_argument(
@@ -464,6 +471,7 @@ def _run_varqite(args) -> dict:
         seed=int(args.seed),
         steps=int(args.steps),
         dtau=float(args.dtau),
+        diagnostics=getattr(args, "diagnostics", False),
         ansatz_name=str(args.ansatz),
         noisy=False,
         symbols=symbols,
@@ -935,7 +943,9 @@ def main(argv: Optional[list[str]] = None) -> None:
         print(json.dumps(out, indent=2))
         return
 
-    out = _run_varqite(args)
+    # Keep progress and cache messages out of the JSON stream.
+    with redirect_stdout(sys.stderr):
+        out = _run_varqite(args)
     print(json.dumps(out, indent=2))
 
 

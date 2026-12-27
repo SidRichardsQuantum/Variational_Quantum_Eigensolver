@@ -2,6 +2,11 @@
   "description": "Curated benchmark artifacts exported from saved benchmark notebook outputs. Raw results/ and images/ files are local caches, not this published evidence set.",
   "figures": [
     {
+      "notebook": "qite/VarQITE_Stability.ipynb",
+      "path": "_artifacts/figures/varqite_stability.png",
+      "title": "VarQITE Energy Error and Trajectory Fidelity"
+    },
+    {
       "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
       "path": "_artifacts/figures/lih_dipole_precision.png",
       "title": "LiH Dipole Precision at Equal Shot Budgets"
@@ -74,6 +79,18 @@
   ],
   "schema_version": 1,
   "tables": [
+    {
+      "csv": "_artifacts/tables/varqite_stability_summary.csv",
+      "md": "_artifacts/tables/varqite_stability_summary.md",
+      "notebook": "qite/VarQITE_Stability.ipynb",
+      "title": "VarQITE Relaxation at Fixed Update Budget"
+    },
+    {
+      "csv": "_artifacts/tables/varqite_stability_trials.csv",
+      "md": "_artifacts/tables/varqite_stability_trials.md",
+      "notebook": "qite/VarQITE_Stability.ipynb",
+      "title": "VarQITE Solver Diagnostics by Regularization"
+    },
     {
       "csv": "_artifacts/tables/lih_dipole_trials.csv",
       "md": "_artifacts/tables/lih_dipole_trials.md",

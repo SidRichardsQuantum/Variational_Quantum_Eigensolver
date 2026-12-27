@@ -9,6 +9,7 @@ artifacts and should not be treated as published benchmark data.
 
 | Question | Notebook | Primary outputs |
 | --- | --- | --- |
+| Which VarQITE settings reach 0.1 mHa in 20 updates? | `qite/VarQITE_Stability.ipynb` | Ground energy error, exact evolution fidelity, conditioning and time to target. |
 | Which solver finds the first sector excitation? | `comparisons/multi_molecule/Excited_State_Spectrum.ipynb` | H₂ and LiH gap errors, assignments, state diagnostics and timings across six solvers. |
 | Which method should I use on H2? | `comparisons/H2/Cross_Method_Comparison.ipynb` | Cross-method energy, error, runtime, and cache diagnostics. |
 | How reproducible are H2 runs? | `comparisons/H2/Reproducibility_Benchmark.ipynb` | Seed spread, noisy/noiseless variation, and cache timing. |
@@ -34,6 +35,27 @@ artifacts and should not be treated as published benchmark data.
 | How robust is VQE under noise? | `vqe/H2/Noise_Robustness_Benchmark.ipynb` | Cross-channel noise sensitivity ranking. |
 | How do excited-state solvers compare? | `vqe/H2/SSVQE_Comparisons.ipynb` and `vqe/H2/VQD_Comparisons.ipynb` | Excited-state variational solver comparisons. |
 | How do H3+ ansatzes compare? | `vqe/H3plus/Ansatz_Comparison_Noiseless.ipynb` and `vqe/H3plus/Ansatz_Comparison_Noisy.ipynb` | Noiseless/noisy H3+ ansatz comparison. |
+
+## Choosing VarQITE settings
+
+At 20 updates, 60 of 192 runs reached a ground energy error of 0.1 mHa.
+Every solver and regularization combination reached it at step sizes 0.1
+and 0.2 for H₂ at 0.7414 Å and LiH at 1.6 Å. LiH also passed at 0.05.
+Neither stretched geometry passed, even though all final fidelities to
+exact imaginary-time evolution exceeded 0.99998. Accurate evolution over
+a short time can leave substantial excited-state weight.
+
+For these four-qubit UCCSD cases, start with the defaults
+`dtau=0.2`, `reg=1e-6` and `solver="solve"`. Extend the evolution for
+stretched bonds and recheck the sector energy. At matched settings the
+three solvers agreed within 1e-13 Ha. All metrics had rank three and
+condition numbers below 1.074. This panel cannot rank solvers on singular
+problems. No numerical failures, solver fallbacks or energy increases
+above 1e-10 Ha occurred.
+
+The CSV for the solver diagnostics table contains every run. Hit times
+include only successful hits. Timings are single observations on a shared
+CPU with other tests running, so use the update counts for comparisons.
 
 ## Reading the LiH dipole results
 
@@ -61,6 +83,12 @@ three seeds per setting and the CSV preserves each solver call.
 <!-- benchmark-artifacts:start -->
 
 ## Curated Figures
+
+### VarQITE Energy Error and Trajectory Fidelity
+
+Source notebook: `qite/VarQITE_Stability.ipynb`
+
+![VarQITE Energy Error and Trajectory Fidelity](_artifacts/figures/varqite_stability.png)
 
 ### LiH Dipole Precision at Equal Shot Budgets
 
@@ -147,6 +175,52 @@ Source notebook: `comparisons/multi_molecule/Low_Qubit_VQE_Benchmark.ipynb`
 ![Low-Qubit VQE Benchmark](_artifacts/figures/low_qubit_vqe.png)
 
 ## Curated Tables
+
+### VarQITE Relaxation at Fixed Update Budget
+
+Source notebook: `qite/VarQITE_Stability.ipynb`
+
+CSV artifact: `_artifacts/tables/varqite_stability_summary.csv`
+
+| system | bond_A | dtau | trials | failure_rate | hits | median_hit_s | median_runtime_s | worst_error_Ha | min_fidelity | max_condition |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| H2 | 0.7414 | 0.01 | 12 | 0 | 0 | — | 1.030648 | 0.01106504 | 0.9999993 | 1 |
+| H2 | 0.7414 | 0.05 | 12 | 0 | 0 | — | 1.322271 | 0.0008192176 | 0.9999978 | 1 |
+| H2 | 0.7414 | 0.1 | 12 | 0 | 12 | 0.8267648 | 1.039395 | 2.422967e-05 | 0.9999987 | 1 |
+| H2 | 0.7414 | 0.2 | 12 | 0 | 12 | 0.3537152 | 0.9964312 | 7.096005e-09 | 1 | 1 |
+| H2 | 1.5 | 0.01 | 12 | 0 | 0 | — | 1.083684 | 0.06889776 | 0.9999978 | 1 |
+| H2 | 1.5 | 0.05 | 12 | 0 | 0 | — | 1.127732 | 0.02501029 | 0.9999901 | 1 |
+| H2 | 1.5 | 0.1 | 12 | 0 | 0 | — | 1.577462 | 0.006384794 | 0.9999824 | 1 |
+| H2 | 1.5 | 0.2 | 12 | 0 | 0 | — | 2.342929 | 0.0003401473 | 0.9999812 | 1 |
+| LiH | 1.6 | 0.01 | 12 | 0 | 0 | — | 4.171346 | 0.0002061709 | 1 | 1.000034 |
+| LiH | 1.6 | 0.05 | 12 | 0 | 12 | 3.140112 | 3.816541 | 7.943754e-05 | 1 | 1.0007 |
+| LiH | 1.6 | 0.1 | 12 | 0 | 12 | 1.48294 | 3.727211 | 2.831873e-05 | 0.9999999 | 1.002243 |
+| LiH | 1.6 | 0.2 | 12 | 0 | 12 | 0.8465721 | 3.88712 | 8.012193e-06 | 0.9999999 | 1.005963 |
+| LiH | 3 | 0.01 | 12 | 0 | 0 | — | 4.125727 | 0.01426148 | 0.9999998 | 1.000299 |
+| LiH | 3 | 0.05 | 12 | 0 | 0 | — | 2.167209 | 0.01041899 | 0.9999982 | 1.006694 |
+| LiH | 3 | 0.1 | 12 | 0 | 0 | — | 1.946247 | 0.007688452 | 0.9999969 | 1.023494 |
+| LiH | 3 | 0.2 | 12 | 0 | 0 | — | 1.927827 | 0.005011721 | 0.999994 | 1.073868 |
+
+### VarQITE Solver Diagnostics by Regularization
+
+Source notebook: `qite/VarQITE_Stability.ipynb`
+
+CSV artifact: `_artifacts/tables/varqite_stability_trials.csv`
+
+| solver | reg | trials | min_rank | max_update | max_residual | max_raw_residual | fallbacks | increases | median_runtime_s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| lstsq | 1e-08 | 16 | 3 | 0.09181437 | 2.926896e-17 | 4.590719e-09 | 0 | 0 | 2.109316 |
+| lstsq | 1e-06 | 16 | 3 | 0.09181401 | 3.020521e-17 | 4.590701e-07 | 0 | 0 | 1.860865 |
+| lstsq | 0.0001 | 16 | 3 | 0.09177767 | 3.057163e-17 | 4.588883e-05 | 0 | 0 | 1.938708 |
+| lstsq | 0.01 | 16 | 3 | 0.08828306 | 3.925653e-17 | 0.004414153 | 0 | 0 | 2.141633 |
+| pinv | 1e-08 | 16 | 3 | 0.09181437 | 3.32127e-17 | 4.590719e-09 | 0 | 0 | 1.868835 |
+| pinv | 1e-06 | 16 | 3 | 0.09181401 | 3.049702e-17 | 4.590701e-07 | 0 | 0 | 1.912117 |
+| pinv | 0.0001 | 16 | 3 | 0.09177767 | 2.952929e-17 | 4.588883e-05 | 0 | 0 | 1.822252 |
+| pinv | 0.01 | 16 | 3 | 0.08828306 | 3.189712e-17 | 0.004414153 | 0 | 0 | 1.941457 |
+| solve | 1e-08 | 16 | 3 | 0.09181437 | 1.416128e-17 | 4.590719e-09 | 0 | 0 | 1.942758 |
+| solve | 1e-06 | 16 | 3 | 0.09181401 | 2.243954e-17 | 4.590701e-07 | 0 | 0 | 1.757764 |
+| solve | 0.0001 | 16 | 3 | 0.09177767 | 1.603942e-17 | 4.588883e-05 | 0 | 0 | 1.799749 |
+| solve | 0.01 | 16 | 3 | 0.08828306 | 2.081668e-17 | 0.004414153 | 0 | 0 | 2.06311 |
 
 ### LiH Dipole Sampling Across Five Distances
 

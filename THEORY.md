@@ -566,7 +566,19 @@ $$
 
 Suppresses higher-energy components.
 
-VarQITE approximates evolution using McLachlan projection.
+VarQITE approximates normalized evolution using McLachlan projection.
+Write $A$ for the real Gram matrix of projected state derivatives and $b$
+for the projected imaginary-time force. The solver computes a velocity $v$
+from $(A+\lambda I)v=b$ and takes a step $\Delta\theta=\Delta\tau v$.
+The original equation has residual $Av-b$, which equals $-\lambda v$ for
+an exact regularized solve. Measuring rank before the diagonal shift reveals
+redundant directions even when the shifted system is well conditioned.
+
+For a normalized final state with energy $E$, the norm
+$\|(H-E)\psi\|$ equals the square root of the energy variance. It can
+remain large while the projected update vanishes. A small norm indicates
+a narrow energy distribution. Ground-state identification also requires
+a reference energy or additional spectral information.
 
 VarQRTE uses the same projected-variational machinery, but for real-time unitary dynamics rather than imaginary-time relaxation.
 

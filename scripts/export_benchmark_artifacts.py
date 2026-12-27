@@ -20,6 +20,12 @@ END = "<!-- benchmark-artifacts:end -->"
 
 FIGURE_SPECS = [
     {
+        "title": "VarQITE Energy Error and Trajectory Fidelity",
+        "notebook": "qite/VarQITE_Stability.ipynb",
+        "cell": 4,
+        "target": FIGURES / "varqite_stability.png",
+    },
+    {
         "title": "LiH Dipole Precision at Equal Shot Budgets",
         "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",
         "cell": 15,
@@ -106,6 +112,18 @@ FIGURE_SPECS = [
 ]
 
 TABLE_SPECS = [
+    {
+        "title": "VarQITE Relaxation at Fixed Update Budget",
+        "notebook": "qite/VarQITE_Stability.ipynb",
+        "cell": 3,
+        "target": "varqite_stability_summary",
+    },
+    {
+        "title": "VarQITE Solver Diagnostics by Regularization",
+        "notebook": "qite/VarQITE_Stability.ipynb",
+        "cell": 2,
+        "target": "varqite_stability_trials",
+    },
     {
         "title": "LiH Dipole Sampling Across Five Distances",
         "notebook": "vqe/LiH/Active_Space_Stretch.ipynb",

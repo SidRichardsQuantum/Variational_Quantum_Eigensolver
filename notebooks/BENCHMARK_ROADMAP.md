@@ -21,9 +21,8 @@ listed in the [package and Studio roadmap](../ROADMAP.md).
   subspace overlaps. Count swaps, ambiguous matches and missed states.
 - **Model Hamiltonians.** Extend a low-qubit model benchmark to supported
   excited-state methods with matched sectors and documented pool restrictions.
-- **VarQITE stability.** Sweep time step, regularization and linear solver.
-  Compare conditioning, update size, energy error and fidelity against exact
-  imaginary-time evolution. Record failures and time to a fixed tolerance.
+- **VarQITE stability.** Extend the [four-qubit study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/VarQITE_Stability.ipynb)
+  to rank-deficient circuits and matched imaginary-time horizons.
 - **VarQRTE ansatz sensitivity.** Test whether changing the circuit family
   reduces the H₂ quench fidelity error at matched initial states and duration.
 - **Stopping criteria.** Compare fixed budgets with early stopping across seeds.

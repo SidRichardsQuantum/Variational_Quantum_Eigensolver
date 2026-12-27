@@ -20,9 +20,10 @@ committed.
 | [VQE H₄ natural occupations](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/H4/Natural_Occupations.ipynb) | 1 | How closely does a singlet pair-excitation circuit reproduce FCI occupations near the square? |
 | [VQE LiH active-space stretch](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/vqe/LiH/Active_Space_Stretch.ipynb) | 1 | How do energy and dipole errors change with register size, and which shot allocation gives the most precise dipole? |
 | VQE H3+ benchmark studies | 2 | How do ansatzes behave on a larger hydrogen ion panel? |
+| VarQITE stability | 1 | How do step size, regularization and solver affect H₂ and LiH relaxation? |
 | QITE / QRTE dynamics | 1 | How does projected real-time evolution compare with exact evolution on H2? |
 
-Total benchmark notebooks: **36**.
+Total benchmark notebooks: **37**.
 
 ## Method Selection Notes
 
@@ -69,6 +70,7 @@ Total benchmark notebooks: **36**.
 
 ### QITE / QRTE
 
+- [`qite/VarQITE_Stability.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/VarQITE_Stability.ipynb)
 - `qite/H2/Exact_QRTE_Benchmark.ipynb`
 
 ### QPE

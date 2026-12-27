@@ -265,6 +265,7 @@ Includes:
 Use it for:
 
 - imaginary-time relaxation with `VarQITE`
+- [optional stability diagnostics](more_docs/qite/varqite.md#stability-diagnostics) via `run_qite(diagnostics=True)` or `qite run --diagnostics`
 - real-time dynamics with `VarQRTE`
 - prepared-state quench workflows
 
@@ -426,6 +427,7 @@ Recommended starting points:
 - [`notebooks/getting_started/01_vqe_vs_qpe_from_scratch_h2.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/getting_started/01_vqe_vs_qpe_from_scratch_h2.ipynb)
 - [`notebooks/getting_started/07_getting_started_qite_h2.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/getting_started/07_getting_started_qite_h2.ipynb)
 - [`notebooks/getting_started/11_getting_started_qrte_h2.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/getting_started/11_getting_started_qrte_h2.ipynb)
+- [Compare VarQITE stability and accuracy on H₂ and LiH](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/VarQITE_Stability.ipynb)
 - [`notebooks/benchmarks/qite/H2/Exact_QRTE_Benchmark.ipynb`](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/H2/Exact_QRTE_Benchmark.ipynb)
 - [Compare six methods for the first excitation in H₂ and LiH](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/comparisons/multi_molecule/Excited_State_Spectrum.ipynb)
 

@@ -30,6 +30,7 @@ from pennylane import numpy as np
 
 from common.noise import apply_builtin_noise
 from common.spin import reference_multiplicity
+from qite.diagnostics import step_diagnostics
 
 
 def validate_solver(solver: str) -> str:
@@ -506,7 +507,12 @@ def qite_step(
         state_qnode, params, eps=float(fd_eps)
     )
     P = int(dpsi.shape[0])
+    history = cache.get("diagnostics") if cache is not None else None
     if P == 0:
+        if history is not None:
+            history.append(
+                step_diagnostics(np.empty((0, 0)), [], [], dtau, reg, "none")
+            )
         if cache is not None:
             cache.setdefault("solver_history", []).append("none")
         return np.array(params, requires_grad=True)
@@ -530,11 +536,17 @@ def qite_step(
             A[i, j] = val
             A[j, i] = val
 
+    metric = A
     # Tikhonov regularization
     A = A + float(reg) * np.eye(P, dtype=float)
     b = -C
 
     v = _solve_update(A, b, solver=solver, pinv_rcond=pinv_rcond, cache=cache)
+
+    if history is not None and cache is not None:
+        history.append(
+            step_diagnostics(metric, b, v, dtau, reg, cache["solver_history"][-1])
+        )
 
     flat, shape = _flatten_params(params)
     new_flat = np.array(flat, dtype=float) + float(dtau) * np.array(v, dtype=float)

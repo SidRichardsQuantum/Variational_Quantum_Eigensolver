@@ -798,6 +798,25 @@ res = run_qite(
 print(res["energy"])
 ```
 
+### Check a VarQITE run
+
+Use `qite run --molecule H2 --diagnostics --no-plot` or enable the same
+checks in Python.
+
+```python
+from qite import run_qite
+
+result = run_qite("H2", plot=False, diagnostics=True, energy_tol=1e-9, patience=3)
+checks = result["varqite"]["diagnostics"]
+print(checks["status"], checks["eigenstate_residual"], checks["energy_increases"])
+for step in checks["history"][-3:]:
+    print(step["effective_rank"], step["condition_number"], step["update_norm"])
+```
+
+A small energy change can also occur with a tiny time step or a restricted
+ansatz. Check the eigenstate residual and compare with a ground energy
+reference in the intended sector. See the [VarQITE diagnostics guide](more_docs/qite/varqite.md#stability-diagnostics).
+
 ### Non-molecule expert mode
 
 `run_qite(...)` and `run_qrte(...)` also accept a prebuilt qubit Hamiltonian:

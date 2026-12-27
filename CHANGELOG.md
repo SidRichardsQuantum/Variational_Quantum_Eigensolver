@@ -6,6 +6,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.42] - December 27, 2026
+
+- Enable VarQITE diagnostics with `run_qite(diagnostics=True)` or
+  `qite run --diagnostics`. Each accepted update records the metric rank
+  and condition number, solver, parameter step, energy change and linear
+  residuals before and after regularization.
+- Report the final eigenstate residual and flag possible stalls, energy
+  increases and numerical failures. Preserve the existing stopping criteria
+  and default cache keys. Send CLI progress messages to standard error so
+  `qite run` writes parseable JSON to standard output.
+- Benchmark three linear solvers, four step sizes and four regularization
+  strengths in the [four-qubit VarQITE study](https://github.com/SidRichardsQuantum/Variational_Quantum_Eigensolver/blob/main/notebooks/benchmarks/qite/VarQITE_Stability.ipynb).
+  Of 192 H₂ and LiH runs, 60 reached a ground-state energy error of
+  0.1 mHa or less within 20 updates. Neither stretched geometry reached
+  the target, although every run exceeded 0.99998 fidelity to exact
+  imaginary-time evolution at the same final time.
+
 ## [0.3.41] - December 27, 2026
 
 - Estimate signed Cartesian molecular dipoles with `common.estimate_dipole`.

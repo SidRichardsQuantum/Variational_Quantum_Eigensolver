@@ -26,9 +26,8 @@ that will test these features on small molecules and low-qubit models.
 
 ## Solver diagnostics and resource costs
 
-- Add VarQITE diagnostics for metric conditioning, effective rank, update
-  norms, solver residuals and sensitivity to regularization. Distinguish
-  convergence from stalled or unstable updates.
+- Use the VarQITE diagnostics to compare fixed and adaptive regularization
+  on ansatzes with redundant parameters.
 - Support reproducible gate-level VQE and VarQITE preparations for QPE.
   Account for preparation noise and report decomposed gate counts, depth,
   controlled evolution cost and ancilla requirements.

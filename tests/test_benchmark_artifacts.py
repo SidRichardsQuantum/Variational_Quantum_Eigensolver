@@ -410,3 +410,32 @@ def test_lih_dipole_measurement_grid_and_error_budget():
             atol=1e-12,
             rtol=0,
         )
+
+
+def test_varqite_stability_panel():
+    tables = ARTIFACTS / "tables"
+    runs = pd.read_csv(tables / "varqite_stability_trials.csv")
+    summary = pd.read_csv(tables / "varqite_stability_summary.csv")
+    group = ["system", "bond_A", "dtau"]
+    assert len(runs) == 192 and len(summary) == 16
+    assert not runs.duplicated(group + ["reg", "solver"]).any()
+    assert set(runs.solver) == {"solve", "lstsq", "pinv"}
+    assert set(runs.reg) == {1e-8, 1e-6, 1e-4, 1e-2}
+    assert set(runs.dtau) == {0.01, 0.05, 0.1, 0.2}
+    assert (runs.steps == 20).all() and not runs.failed.any()
+    np.testing.assert_allclose(runs.tau, runs.steps * runs.dtau)
+    np.testing.assert_allclose(
+        runs.abs_error, abs(runs.energy - runs.exact_energy), atol=1e-13
+    )
+    assert runs.fidelity.between(0, 1 + 1e-12).all()
+    assert runs.hit_step.notna().equals(runs.hit_s.notna())
+    assert (runs.hit_step.dropna() <= 20).all()
+    assert (runs.hit_step.notna() == (runs.abs_error <= 1e-4)).all()
+    assert (runs.max_condition >= 1).all() and (runs.min_rank == 3).all()
+    assert (runs.max_residual < 1e-12).all()
+    groups = runs.groupby(group, sort=False)
+    np.testing.assert_array_equal(summary.hits, groups.hit_step.count())
+    np.testing.assert_allclose(summary.min_fidelity, groups.fidelity.min())
+    np.testing.assert_allclose(
+        summary.worst_error_Ha, groups.abs_error.max(), atol=1e-13
+    )

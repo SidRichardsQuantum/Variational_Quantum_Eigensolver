@@ -27,8 +27,9 @@ from pennylane import numpy as np
 from common.persist import cached_compute_runtime, canonical_hamiltonian
 from common.problem import problem_metadata, resolve_problem
 from common.termination import optimize, stopping_config, supplied_parameters
-from qite.engine import build_ansatz as engine_build_ansatz
+from qite.diagnostics import summarize
 from qite.engine import (
+    _hamiltonian_action,
     make_device,
     make_energy_qnode,
     make_state_qnode,
@@ -36,6 +37,7 @@ from qite.engine import (
     qrte_step,
     validate_solver,
 )
+from qite.engine import build_ansatz as engine_build_ansatz
 from qite.io_utils import (
     ensure_dirs,
     load_run_record,
@@ -87,12 +89,15 @@ def run_qite(
     initial_params=None,
     initialization_source: dict | None = None,
     progress_callback=None,
+    diagnostics: bool = False,
 ) -> Dict[str, Any]:
     """
     Run VarQITE end-to-end with caching.
 
     VarQITE uses a McLachlan linear-system update requiring a pure statevector.
     Noisy/mixed-state runs are intentionally not supported here.
+
+    Set diagnostics=True for per-update metric and residual checks in varqite.diagnostics.
 
     Returns
     -------
@@ -208,6 +213,8 @@ def run_qite(
     cfg["multiplicity"] = problem.multiplicity
     cfg.update(problem_metadata(problem))
     cfg["initialization_source"] = initialization_source
+    if diagnostics:
+        cfg["diagnostics_schema"] = 1
     cfg["termination_schema"] = 1
     cfg["stopping"] = stopping
     cfg["initial_params"] = (
@@ -310,6 +317,8 @@ def run_qite(
         params = supplied_parameters(initial_params, params)
     params = np.array(params, requires_grad=True)
     engine_cache: dict[str, Any] = {}
+    if diagnostics:
+        engine_cache["diagnostics"] = []
 
     def update(current):
         return qite_step(
@@ -340,6 +349,25 @@ def run_qite(
     if final_state is not None and not np.all(np.isfinite(final_state)):
         termination.update(reason="numerical_failure", message="Non-finite final state")
         final_state = None
+
+    if diagnostics:
+        eigen_residual = None
+        if final_state is not None:
+            action = _hamiltonian_action(
+                H, final_state, num_wires=qubits, cache=engine_cache
+            )
+            eigen_residual = float(np.linalg.norm(action - final_energy * final_state))
+            if not np.isfinite(eigen_residual):
+                eigen_residual = None
+                termination.update(
+                    reason="numerical_failure", message="Non-finite eigenstate residual"
+                )
+        diagnostic_summary = summarize(
+            engine_cache["diagnostics"][: termination["updates"]],
+            energies,
+            termination,
+            eigen_residual,
+        )
 
     # --- Optional plot ---
     if plot and energies:
@@ -396,6 +424,7 @@ def run_qite(
             "reg": float(reg),
             "solver": str(solver),
             "solver_history": engine_cache.get("solver_history", []),
+            **({"diagnostics": diagnostic_summary} if diagnostics else {}),
             "pinv_rcond": float(pinv_rcond),
         },
         "runtime_s": compute_runtime_s,
