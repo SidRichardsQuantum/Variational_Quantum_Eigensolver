@@ -6,6 +6,46 @@ only computational implementation. No generative AI, image generation, frontend
 framework, Node runtime, or web dependency is added to `pip install vqe-pennylane`.
 The studio runs from a source checkout; it is not installed in the Python wheel.
 
+### Simulation replay
+
+Select **Simulation replay** in the header to open seven recorded examples.
+No solver submission is needed. Press **Play**, use **Previous** and **Next**,
+or drag the slider. The arrow keys step through frames when the slider has
+focus. Speed and loop controls affect playback only.
+
+| View | What to look for |
+| --- | --- |
+| Bond scan | Compare H₂ Hartree–Fock with a variational double excitation optimised independently at 51 separations. Jump to the lowest sampled energy at 0.74 Å. |
+| VQE convergence | Compare Adam and gradient descent against the exact H₂ ground energy. Each trace starts from the same UCCSD parameters. |
+| Imaginary time | Watch the ground-state probability grow during VarQITE and compare with exact normalised imaginary-time propagation from the same initial state. |
+| Real-time dynamics | Track energy, ⟨Z₀⟩, ⟨Z₀Z₁⟩ and fidelity on one H₂ VarQRTE time grid. The exact reference starts in the same state. |
+| Circuit growth | Watch H₄ ADAPT-VQE score the remaining pool, append each chosen excitation and optimise its parameters. The frame axis includes separate scoring frames. |
+| 3D landscape | Rotate the H₂ energy surface at 0.74 Å. Two gradient descents on the same circuit approach different stationary points. |
+| Quantum state | Inspect the 16 basis probabilities and relative phases of the variational state from the dynamics example. A change of largest component can change the phase reference. |
+
+The VQE and VarQITE examples use H₂ at 0.74 Å with initial UCCSD angles
+`[0.8, -0.6, -1.4]`. Adam uses a step size of 0.15 and gradient descent uses
+0.35. VarQITE advances by 0.12 atomic units of imaginary time per update.
+The exact reference comes from diagonalising the four-qubit Hamiltonian.
+
+**View** on a saved VQE or VarQITE run with multiple samples lets you replay
+the energy change relative to its initial value. The exact comparisons are
+specific to the recorded examples.
+
+**View** on a completed ADAPT-VQE run replays the saved inner iterations.
+New computations include candidate gradient magnitudes in `pool_scores`.
+Older caches show the recorded maximum only. Compatible four-qubit H₂
+VarQRTE runs show the dynamics and state views together. The exported
+`trajectory` includes `states_real` and `states_imag` in wire order 0–3.
+
+Run `python -m studio.replays` to regenerate `studio/replays.json` from a
+checkout. This uses temporary solver storage. The bond scan minimises the
+expectation of the STO-3G Hamiltonian over a single rotation angle. The
+landscape uses the same Hamiltonian at fixed separation and adds a single
+excitation before the double excitation. The mesh samples 41 × 41 angle
+pairs. Descent evaluates energies directly at each step, so a path can
+reach a lower energy than the lowest mesh vertex.
+
 ### Compare first excitations
 
 Select **Compare spectra** to inspect recorded H₂ (0.7414 Å) and LiH (1.6 Å)

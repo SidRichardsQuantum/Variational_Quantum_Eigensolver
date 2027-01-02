@@ -375,6 +375,12 @@ def test_adapt_jobs_artifacts_and_rerun_cache():
     assert row["method"] == "adapt_vqe"
     assert row["resolved_config"]["adapt_pool"] == "uccsd"
     assert row["result"]["selected_operators"]
+    scores = row["result"]["pool_scores"][0]
+    winner = max(scores, key=lambda op: op["magnitude"])
+    assert winner["magnitude"] == row["result"]["max_gradients"][0]
+    assert {k: winner[k] for k in ("kind", "wires")} == row["result"][
+        "selected_operators"
+    ][0]
     assert row["invocation"]["cache_hit"] is False
     restarted = Jobs()
     restarted.submit(row["config"])
@@ -682,6 +688,10 @@ def test_varqrte_replay_and_cache():
     row = artifacts()[find_artifact(request, result)]
     assert row["method"] == "varqrte"
     replay = saved_trajectory(row)
+    states = np.array(replay["states_real"]) + 1j * np.array(replay["states_imag"])
+    np.testing.assert_allclose(np.linalg.norm(states, axis=1), 1)
+    np.testing.assert_allclose(states[-1].real, result["final_state_real"])
+    np.testing.assert_allclose(states[-1].imag, result["final_state_imag"])
     assert replay["times_au"] == [0, 0.125, 0.25]
     np.testing.assert_allclose(replay["variational"]["energy_Ha"], result["energies"])
     np.testing.assert_allclose(
@@ -726,3 +736,42 @@ def test_spectrum_replay_matches_published_runs():
             if row["method"] == "EOM-VQE":
                 assert row["assignment"] == "unverified"
     assert not published
+
+
+def test_gallery_replay_samples():
+    import pennylane as qml
+    from studio import replays
+
+    data = json.loads(Path(replays.__file__).with_name("replays.json").read_text())
+    scan = np.array(data["scan"])
+    assert np.all(np.diff(scan[:, 0]) > 0)
+    assert np.all(scan[:, 1] <= scan[:, 2])
+    assert scan[scan[:, 1].argmin(), 0] == pytest.approx(0.74)
+    h = replays.matrix(0.74)
+    prep = data["preparation"]
+    assert prep["reference"] == pytest.approx(np.linalg.eigvalsh(h)[0])
+    for energies in prep["vqe"].values():
+        assert len(energies) == len(prep["times"])
+        assert energies[0] == pytest.approx(prep["energies"][0])
+        assert prep["reference"] <= min(energies) < energies[0]
+    assert prep["ground"][0] == pytest.approx(prep["exact_ground"][0])
+    assert prep["ground"][-1] > 0.999
+    assert np.all(np.diff(prep["exact_ground"]) >= 0)
+    assert np.all(np.diff(prep["exact_energies"]) <= 0)
+    for path in data["landscape"]["paths"]:
+        for a, b, energy in path[::10]:
+            state = qml.matrix(qml.SingleExcitation(a, [0, 2]), wire_order=range(4))[
+                :, 12
+            ]
+            state = qml.matrix(qml.DoubleExcitation(b, range(4))) @ state
+            assert energy == pytest.approx(np.vdot(state, h @ state).real, abs=1e-7)
+    dynamics = data["dynamics"]
+    states = np.array(dynamics["states_real"]) + 1j * np.array(dynamics["states_imag"])
+    assert states.shape == (len(dynamics["times_au"]), 16)
+    probabilities = abs(states) ** 2
+    np.testing.assert_allclose(probabilities.sum(axis=1), 1)
+    np.testing.assert_allclose(
+        2 * probabilities[:, :8].sum(axis=1) - 1,
+        dynamics["variational"]["Z0"],
+        atol=1e-10,
+    )

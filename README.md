@@ -487,6 +487,9 @@ Recommended starting points:
 Introduced in v0.3.28, an optional [VQE Experiment Studio](docs/studio.md) provides a browser composer,
 VQE, ADAPT-VQE, VarQITE, H₂ VarQRTE, and prepared-state QPE execution, live energy observations, experiment comparisons,
 artifact-backed history, JSON export, and re-run configuration restoration.
+Open [Simulation replay](docs/studio.md#simulation-replay) to explore an H₂ bond scan,
+VQE convergence, imaginary- and real-time dynamics, ADAPT-VQE circuit growth,
+a 3D energy landscape and quantum state evolution.
 Run it from a source checkout with `python -m studio`; the Studio is excluded
 from the wheel and source distribution. It calls the existing Python solvers
 and adds no dependencies to the scientific package. See the guide for fresh Codespaces setup commands.

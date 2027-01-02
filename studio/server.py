@@ -54,6 +54,8 @@ def make_server(host="127.0.0.1", port=8000):
             path = urlsplit(self.path).path
             if path == "/api/catalogue":
                 self.send(200, json_bytes({**catalogue(), "submission_token": token}))
+            elif path == "/api/replays/gallery":
+                self.send(200, Path(__file__).with_name("replays.json").read_bytes())
             elif path == "/api/replays/spectrum":
                 try:
                     data = (STATIC.parent / "spectrum.json").read_bytes()
@@ -91,6 +93,7 @@ def make_server(host="127.0.0.1", port=8000):
                                 "final_state_real",
                                 "final_state_imag",
                                 "params_history",
+                                "pool_scores",
                                 "final_params",
                                 "environment",
                             }
@@ -130,6 +133,9 @@ def make_server(host="127.0.0.1", port=8000):
             elif path in {
                 "/",
                 "/app.js",
+                "/replay.html",
+                "/gallery.mjs",
+                "/playback.mjs",
                 "/h2-excitation.html",
                 "/spectrum.html",
                 "/spectrum.mjs",

@@ -508,3 +508,73 @@ main.replay {
   border-radius: 6px;
   padding: 8px 12px 12px;
 }
+
+#scenes, .transport {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:16px 0 24px;
+}
+#scenes [aria-pressed="true"] {
+  border-color:var(--accent);
+  color:var(--accent);
+}
+.transport {
+  padding:14px;
+  background:#19232e;
+  border:1px solid var(--line);
+  border-radius:10px;
+}
+.transport output, .transport input[type="range"] {
+  flex-basis:100%;
+  color:var(--accent);
+}
+.transport input, .transport select {
+  margin:0;
+  width:auto;
+}
+.transport label {
+  display:flex;
+  gap:6px;
+  align-items:center;
+  margin:0;
+}
+.transport button {min-width:72px}
+.replay input, .simulation input, .simulation progress {accent-color:var(--accent)}
+#scene canvas {width:100%;background:#101720;border-radius:10px}
+svg .atom {fill:#101720;font-weight:700;font-size:16px}
+.time-charts,.basis-grid {display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.time-charts figure {margin:4px 0}
+.sample,.basis-grid {font:12px/1.6 ui-monospace,monospace}
+.basis-grid>div {
+  display:grid;
+  align-items:center;
+  grid-template-columns:32px 1fr auto;
+  gap:0 8px;
+  background:#101720;
+  padding:8px;
+  border-radius:7px;
+}
+.basis-grid svg {grid-row:span 2}
+.basis-grid progress {width:100%;height:9px;grid-column:2/4}
+.circuit,.scores {overflow:auto;margin:12px 0}
+.scores {max-height:180px}
+.scores>div {display:grid;grid-template-columns:1fr 1fr 76px;align-items:center;gap:10px}
+.scores progress {width:100%}
+@media(max-width:650px){
+  .time-charts,.basis-grid {grid-template-columns:1fr}
+  .transport {padding:9px;gap:5px}
+  .transport button {min-width:0;padding:8px}
+}
+.transport .primary {width:auto;justify-content:center;padding:10px 14px}
+.transport button:disabled {cursor:default}
+@media (min-height: 620px) {
+  .transport {position:sticky;top:0;z-index:1}
+}
+.simulation .sample {white-space:pre-line}
+.weights>div {display:grid;grid-template-columns:72px 1fr 68px;align-items:center;gap:10px;margin:10px 0}
+.weights progress {appearance:none;width:100%;height:18px;border:0;border-radius:5px;overflow:hidden;background:#e9c88a}
+.weights progress::-webkit-progress-bar {background:#e9c88a}
+.weights progress::-webkit-progress-value {background:var(--accent)}
+.weights progress::-moz-progress-bar {background:var(--accent)}

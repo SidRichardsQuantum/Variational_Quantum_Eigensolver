@@ -240,6 +240,7 @@ def run_adapt_vqe(
           "energy": float,
           "energies": [float],                 # per outer iteration (post inner-opt)
           "inner_energies": [[float]],         # per outer iteration
+          "pool_scores": [[{"kind":..., "wires":[...], "magnitude":...}]],
           "max_gradients": [float],            # per outer iteration (pre-append)
           "selected_operators": [{"kind":..., "wires":[...]}],
           "final_params": [float],
@@ -381,6 +382,7 @@ def run_adapt_vqe(
     energies_outer: List[float] = []
     inner_energies: List[List[float]] = []
     max_gradients: List[float] = []
+    pool_scores: List[list[dict]] = []
 
     termination = {
         "reason": "operator_budget_exhausted",
@@ -453,6 +455,7 @@ def run_adapt_vqe(
         best_op: Optional[PoolOp] = None
         best_grad_abs: float = -1.0
 
+        scores = []
         for cand in pool_ops:
             if cand in selected_set:
                 continue
@@ -485,10 +488,14 @@ def run_adapt_vqe(
                     "ADAPT numerical failure: non-finite pool gradient"
                 )
 
+            scores.append(
+                dict(kind=cand.kind, wires=list(map(int, cand.wires)), magnitude=g_last)
+            )
             if g_last > best_grad_abs:
                 best_grad_abs = g_last
                 best_op = cand
 
+        pool_scores.append(scores)
         max_gradients.append(float(best_grad_abs))
         if progress_callback is not None:
             progress_callback(
@@ -527,6 +534,7 @@ def run_adapt_vqe(
         "energy": float(energies_outer[-1]) if energies_outer else float("nan"),
         "energies": [float(x) for x in energies_outer],
         "inner_energies": inner_energies,
+        "pool_scores": pool_scores,
         "max_gradients": [float(x) for x in max_gradients],
         "selected_operators": [
             {"kind": op.kind, "wires": [int(w) for w in op.wires]} for op in selected

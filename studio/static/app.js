@@ -1,3 +1,4 @@
+import { dynamicsView, growthView, convergenceView } from "./playback.mjs";
 import {
   defaults,
   syncRegistry,
@@ -29,17 +30,7 @@ function trajectoryView(row) {
       el("p", row.trajectory_error ?? "Exact replay unavailable.", "muted"));
     return view;
   }
-  view.append(el("h3", "Real-time evolution"),
-    el("p", "Exact evolution starts from the same initial state. Fidelity is the squared overlap at each recorded time.", "muted"));
-  const times = data.times_au;
-  for (const [key, label] of [["energy_Ha", "Energy (Ha)"], ["Z0", "⟨Z₀⟩"], ["Z0Z1", "⟨Z₀Z₁⟩"]]) {
-    view.append(energyChart([
-      {label: "VarQRTE", energies: data.variational[key], times},
-      {label: "Exact", energies: data.exact[key], times},
-    ], axis, label));
-  }
-  view.append(energyChart([{energies: data.fidelity, times}], axis, "Fidelity"));
-  return view;
+  return dynamicsView(data);
 }
 let catalogue,
   method,
@@ -213,8 +204,13 @@ async function view(row, refresh = false) {
       content.append(
         metricList(metrics(full)),
         full.method === "varqrte" ? trajectoryView(full) :
-          full.method === "qpe" ? phaseTable([full]) : curve(full.result.energies, curveAxis(full)),
+          full.method === "qpe" ? phaseTable([full]) :
+          ["vqe", "varqite"].includes(full.method) && full.result.energies?.length > 1 ?
+            convergenceView([{ label: methodLabel(full), energies: full.result.energies }], curveAxis(full)) :
+            curve(full.result.energies, curveAxis(full)),
       );
+      if (full.method === "adapt_vqe" && full.result.inner_energies?.length)
+        content.append(growthView(full.result));
       if (!["qpe", "varqrte"].includes(full.method)) content.append(
         el(
           "p",

@@ -6,6 +6,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.45] - January 2, 2027
+
+- Add seven interactive [Simulation replay](docs/studio.md#simulation-replay)
+  examples to Studio. Explore a bond scan, VQE convergence, imaginary- and
+  real-time evolution, circuit growth, a 3D energy landscape and basis states.
+- Replay saved VQE and VarQITE energy histories, ADAPT-VQE circuit growth
+  and supported H₂ VarQRTE dynamics. New ADAPT-VQE results retain candidate
+  gradient magnitudes in `pool_scores`.
+
 ## [0.3.44] - January 2, 2027
 
 - Add an optional PyTorch backend for noiseless ground-state VQE on CPU.

@@ -16,6 +16,23 @@ that will test these features on small molecules and low-qubit models.
   inputs, preparation provenance, environment metadata and integrity checks.
   Report missing inputs and incompatible environments on import.
 
+### Simulation replay
+
+- **Quantum phase estimation** — Animate phase accumulation under controlled
+  evolution and show how the inverse quantum Fourier transform turns phases
+  into ancilla probabilities. Compare exact probabilities with shot counts.
+- **Excited-state spectra** — Animate the existing H₂ QSE pool comparison.
+  Highlight which exact levels gain overlap when exchange operators enter
+  the pool. Keep the energy axis fixed across pool choices.
+- **LiH dipole** — Animate the signed dipole along a bond scan with a fixed
+  axis and origin. Show the electronic, frozen-core and nuclear contributions.
+- **Noise and decoherence** — Step through a channel-strength scan on a fixed
+  circuit and display state purity, fidelity and energy error against the
+  noiseless reference.
+- **Circuit execution** — Step through the gates of a small preparation
+  circuit and synchronise the active gate with basis probabilities and
+  reduced-qubit Bloch vectors.
+
 ## Molecular properties and excited states
 
 - Recommend candidate active spaces under a qubit budget. Compare natural

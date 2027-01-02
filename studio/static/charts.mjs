@@ -1,14 +1,14 @@
 import { el } from "./ui.mjs";
 const COLORS = ["#7bd9c4", "#e9c88a", "#bba3ff", "#ff9da9"];
 const NS = "http://www.w3.org/2000/svg";
-function svgNode(tag, attrs, text) {
+export function svgNode(tag, attrs, text) {
   const node = document.createElementNS(NS, tag);
   for (const [key, value] of Object.entries(attrs))
     node.setAttribute(key, value);
   if (text !== undefined) node.textContent = text;
   return node;
 }
-export function energyChart(series, axis = "optimizer iteration", quantity = "Energy (Ha)") {
+export function energyChart(series, axis = "optimizer iteration", quantity = "Energy (Ha)", playback = null, distance = false) {
   const fig = el("figure");
   const valid = series.filter(
     (s) =>
@@ -33,6 +33,7 @@ export function energyChart(series, axis = "optimizer iteration", quantity = "En
     low -= padding;
     high += padding;
   }
+  const start = distance ? valid[0].times[0] : 0;
   const span = high - low;
   const tick = (value) => {
     const decimals = Math.min(12, Math.max(6, Math.ceil(-Math.log10(span)) + 1));
@@ -44,7 +45,7 @@ export function energyChart(series, axis = "optimizer iteration", quantity = "En
   const svg = svgNode("svg", {
     viewBox: "0 0 600 270",
     role: "img",
-    "aria-label": `${quantity} by ${axis}; zero is the start of the plotted sequence`,
+    "aria-label": `${quantity} by ${axis}`,
   });
   svg.append(
     svgNode("text", { x: 12, y: 22, class: "axis-label" }, quantity),
@@ -54,7 +55,7 @@ export function energyChart(series, axis = "optimizer iteration", quantity = "En
   valid.forEach((s, index) => {
     const color = COLORS[index % COLORS.length];
     const points = s.energies.map((energy, i) => [
-      left + ((580 - left) * (s.times?.[i] ?? i)) / (last || 1),
+      left + ((580 - left) * ((s.times?.[i] ?? i) - start)) / ((last - start) || 1),
       205 - (160 * (energy - low)) / span,
     ]);
     svg.append(
@@ -64,6 +65,16 @@ export function energyChart(series, axis = "optimizer iteration", quantity = "En
         "stroke-dasharray": ["none", "8 4", "3 3", "10 3 2 3"][index % 4],
       }),
     );
+    if (playback) {
+      const trace = svg.lastElementChild;
+      const marker = svgNode("circle", {r: 5, fill: color, stroke: "#101720"});
+      svg.append(marker);
+      playback.push((i) => {
+        if (s.reveal) trace.setAttribute("points", points.slice(0, i + 1).join(" "));
+        marker.setAttribute("cx", points[i][0]);
+        marker.setAttribute("cy", points[i][1]);
+      });
+    }
     if (points.length === 1)
       svg.append(
         svgNode("circle", {
@@ -77,7 +88,7 @@ export function energyChart(series, axis = "optimizer iteration", quantity = "En
   for (const [x, y, text] of [
     [8, 49, tick(high)],
     [8, 205, tick(low)],
-    [left, 225, "0"],
+    [left, 225, String(start)],
     ...(last ? [[580, 225, String(Number(last.toPrecision(6)))]] : []),
   ])
     svg.append(svgNode("text", { x, y, "text-anchor": x === 580 ? "end" : "start" }, text));
@@ -85,7 +96,7 @@ export function energyChart(series, axis = "optimizer iteration", quantity = "En
     svg,
     el(
       "figcaption",
-      valid[0].times ? "Time in atomic units · 0 = initial state" : "Ha = hartree · 0 = start of plotted sequence",
+      distance ? "Independent optimisations at each separation · Ha = hartree" : valid[0].times ? "Time in atomic units · 0 = initial state" : "Ha = hartree · 0 = start of plotted sequence",
     ),
   );
   if (valid.length > 1) {

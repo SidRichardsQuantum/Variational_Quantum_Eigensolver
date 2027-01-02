@@ -72,6 +72,8 @@ def saved_trajectory(row):
         )
 
     return dict(
+        states_real=path.states.real.tolist(),
+        states_imag=path.states.imag.tolist(),
         times_au=path.times.tolist(),
         variational=observables(path),
         exact=observables(exact),
