@@ -23,7 +23,8 @@ def sector_spectrum(matrix, num_qubits, *, electrons, twice_ms, mapping):
     for index in range(dimension):
         encoded = (index >> np.arange(num_qubits)[::-1]) & 1
         bits = occupation_bits(encoded, mapping)
-        if bits.sum() == electrons and bits[::2].sum() - bits[1::2].sum() == twice_ms:
+        spin_difference = int(bits[::2].sum()) - int(bits[1::2].sum())
+        if bits.sum() == electrons and spin_difference == twice_ms:
             indices.append(index)
     if not indices:
         raise ValueError("Requested sector is empty")

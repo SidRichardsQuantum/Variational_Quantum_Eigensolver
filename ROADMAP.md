@@ -42,3 +42,19 @@ that will test these features on small molecules and low-qubit models.
   Compare time-varying observables against each other and exact evolution.
 - Compare optional `quantum-backend-bench` measurement grouping with the
   package grouping at fixed Pauli terms, states, shot budgets and allocations.
+
+## Machine learning research
+
+- **Error mitigation** — Train energy corrections on paired noisy and noiseless
+  runs. Compare with linear regression and zero-noise extrapolation on held-out
+  circuits and noise levels. Report violations of the variational bound.
+- **Neural quantum states** — Benchmark variational Monte Carlo with neural
+  wavefunctions against exact diagonalization, VQE and VarQITE on TFIM and XXZ
+  chains. Track sampling uncertainty and computational cost.
+- **Learned ansatz selection** — Rank compatible circuits under a gate budget.
+  Compare with the existing automatic selection rules on unseen systems.
+- **Learned VarQITE dynamics** — Predict parameter updates and measure energy,
+  fidelity and accumulated trajectory error against projected evolution.
+- **Reinforcement learning for ADAPT-VQE** — Learn operator selection policies.
+  Compare with gradient ranking at matched energy accuracy, including pool
+  measurement costs and training overhead.

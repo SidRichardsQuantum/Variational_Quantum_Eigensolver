@@ -202,7 +202,7 @@ def _call_ansatz(
                 f"reference_state length ({len(ref)}) does not match number of wires "
                 f"({len(wires)})."
             )
-        qml.BasisState(ref, wires=wires)
+        qml.BasisState(qml.math.toarray(ref), wires=wires)
 
     kwargs = {}
     if "symbols" in supported:

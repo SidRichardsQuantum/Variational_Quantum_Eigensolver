@@ -6,6 +6,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.3.44] - January 2, 2027
+
+- Add an optional PyTorch backend for noiseless ground-state VQE on CPU.
+  Install the `torch` extra and pass `interface="torch"` to `run_vqe` to use
+  Adam, AdamW, SGD, RAdam, NAdam or LBFGS. The default backend and its
+  cache keys remain unchanged.
+- Learn warm starts and energy predictions from geometry scans, or train
+  directly on quantum energies. The [H₂ example](scripts/torch_h2.py)
+  compares initializations at a held-out bond length and measures gradient
+  variance and Hessian eigenvalues.
+
 ## [0.3.43] - December 27, 2026
 
 - Estimate repetitions and logical gate totals for at least one QPE target

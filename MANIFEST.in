@@ -5,6 +5,7 @@ include THEORY.md
 include RESEARCH.md
 include CHANGELOG.md
 include ROADMAP.md
+include scripts/torch_h2.py
 recursive-include docs/models *.md
 include docs/studio.md
 include docs/releasing.md

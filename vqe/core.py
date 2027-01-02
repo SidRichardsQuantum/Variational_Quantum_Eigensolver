@@ -210,9 +210,13 @@ def run_vqe(
     patience: int = 1,
     initial_params=None,
     initialization_source: dict | None = None,
+    interface: str = "autograd",
 ):
     """
     Run a ground-state VQE optimization.
+
+    Set interface="torch" for CPU float64 backpropagation and torch.optim
+    on noiseless simulations. The default uses PennyLane optimizers.
 
     The input problem can be provided in three modes:
 
@@ -285,11 +289,21 @@ def run_vqe(
     start_time = time.perf_counter()
     ensure_dirs()
     np.random.seed(int(seed))
-    resolved_stepsize = (
-        get_optimizer_stepsize(str(optimizer_name))
-        if stepsize is None
-        else float(stepsize)
-    )
+    if interface == "torch":
+        if noisy:
+            raise ValueError("Torch VQE requires a noiseless simulation")
+        from .torch_backend import optimizer_config
+
+        backend, resolved_stepsize = optimizer_config(optimizer_name, stepsize)
+    elif interface == "autograd":
+        resolved_stepsize = (
+            get_optimizer_stepsize(str(optimizer_name))
+            if stepsize is None
+            else float(stepsize)
+        )
+
+    else:
+        raise ValueError("interface must be 'autograd' or 'torch'")
 
     mapping_norm = str(mapping).strip().lower()
     problem = resolve_problem(
@@ -354,6 +368,8 @@ def run_vqe(
         active_orbitals=resolved_active_orbitals,
         ansatz_kwargs=resolved_ansatz_kwargs,
     )
+    if interface == "torch":
+        cfg["backend"] = backend
     cfg["multiplicity"] = int(multiplicity_out)
     cfg.update(problem_metadata(problem))
     cfg["initialization_source"] = initialization_source
@@ -377,12 +393,12 @@ def run_vqe(
 
     if (
         initialization_source
-        and initialization_source.get("kind") == "geometry_scan"
+        and initialization_source.get("kind") in ("geometry_scan", "torch_initializer")
         and "layout" in initialization_source
     ):
         if initialization_source["layout"] != _scan_layout(cfg):
             raise ValueError(
-                "Geometry scan predecessor has an incompatible ansatz or register"
+                "Initialization source has an incompatible ansatz or register"
             )
 
     prefix = None
@@ -444,6 +460,7 @@ def run_vqe(
         dev,
         ansatz_fn,
         int(qubits),
+        diff_method="backprop" if interface == "torch" else None,
         noisy=bool(cfg.get("noise")),
         depolarizing_prob=float(depolarizing_prob),
         amplitude_damping_prob=float(amplitude_damping_prob),
@@ -482,21 +499,27 @@ def run_vqe(
         ansatz_kwargs=resolved_ansatz_kwargs,
     )
 
-    opt = engine_build_optimizer(str(optimizer_name), stepsize=resolved_stepsize)
-
-    # --- Optimization loop ---
     if initial_params is not None:
         params0 = supplied_parameters(initial_params, params0)
-    params = np.array(params0, requires_grad=True)
+    if interface == "torch":
+        from .torch_backend import optimizer_loop
 
-    def update(current):
-        if hasattr(opt, "step_and_cost"):
-            return opt.step_and_cost(energy_qnode, current)[0]
-        return opt.step(energy_qnode, current)
+        params, objective, update = optimizer_loop(
+            energy_qnode, params0, optimizer_name, resolved_stepsize
+        )
+    else:
+        opt = engine_build_optimizer(str(optimizer_name), stepsize=resolved_stepsize)
+        params = np.array(params0, requires_grad=True)
+        objective = energy_qnode
+
+        def update(current):
+            if hasattr(opt, "step_and_cost"):
+                return opt.step_and_cost(energy_qnode, current)[0]
+            return opt.step(energy_qnode, current)
 
     params, energies, params_history, termination = optimize(
         params,
-        energy_qnode,
+        objective,
         update,
         steps=steps,
         energy_tol=energy_tol,

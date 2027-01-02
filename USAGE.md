@@ -474,6 +474,18 @@ Guidance:
 
 If `stepsize` / `--stepsize` is omitted for VQE workflows, the calibrated default for the selected optimizer is used.
 
+For noiseless ground-state VQE on CPU, run `python -m pip install "vqe-pennylane[torch]"`
+and select a PyTorch optimizer through the Python API.
+
+```python
+from vqe.core import run_vqe
+
+result = run_vqe(molecule="H2", interface="torch", optimizer_name="LBFGS", plot=False)
+```
+
+See [Optional PyTorch experiments](README.md#optional-pytorch-experiments)
+for learned warm starts and gradient diagnostics.
+
 See:
 
 ```

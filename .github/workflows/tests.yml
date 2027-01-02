@@ -54,6 +54,10 @@ jobs:
           python -m pip install -e ".[dev]" "${{ matrix.numpy }}"
           python -m pip install pyscf
 
+      - name: Install optional CPU Torch for integration tests
+        if: matrix.python-version == '3.12'
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+
       - name: Debug environment
         run: |
           python --version

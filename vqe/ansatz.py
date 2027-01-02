@@ -134,9 +134,9 @@ def number_preserving_givens(params, wires, *, layers: int | None = None):
     if len(wires) < 2:
         raise ValueError("NumberPreservingGivens requires at least 2 wires.")
 
-    params_arr = np.asarray(params)
+    params_arr = params if hasattr(params, "ndim") else np.asarray(params)
     if params_arr.ndim == 1:
-        params_arr = np.reshape(params_arr, (1, -1))
+        params_arr = qml.math.reshape(params_arr, (1, -1))
 
     expected_layers = int(layers) if layers is not None else int(params_arr.shape[0])
     expected_shape = (expected_layers, len(wires) - 1)
@@ -177,9 +177,9 @@ def tfim_hamiltonian_variational(
     if len(wires) < 2:
         raise ValueError("TFIM-HVA requires at least 2 wires.")
 
-    params_arr = np.asarray(params)
+    params_arr = params if hasattr(params, "ndim") else np.asarray(params)
     if params_arr.ndim == 1:
-        params_arr = np.reshape(params_arr, (1, -1))
+        params_arr = qml.math.reshape(params_arr, (1, -1))
 
     expected_layers = int(layers) if layers is not None else int(params_arr.shape[0])
     expected_shape = (expected_layers, 2)
@@ -221,9 +221,9 @@ def xxz_hamiltonian_variational(params, wires, *, layers: int | None = None):
     if len(wires) < 2:
         raise ValueError("XXZ-HVA requires at least 2 wires.")
 
-    params_arr = np.asarray(params)
+    params_arr = params if hasattr(params, "ndim") else np.asarray(params)
     if params_arr.ndim == 1:
-        params_arr = np.reshape(params_arr, (1, -1))
+        params_arr = qml.math.reshape(params_arr, (1, -1))
 
     expected_layers = int(layers) if layers is not None else int(params_arr.shape[0])
     expected_shape = (expected_layers, 4)
@@ -406,9 +406,9 @@ def _apply_ucc_layers(
                     f"reference_state length ({len(ref)}) does not match "
                     f"number of wires ({num_wires})."
                 )
-            qml.BasisState(ref, wires=wires)
+            qml.BasisState(qml.math.toarray(ref), wires=wires)
         else:
-            qml.BasisState(hf_state, wires=wires)
+            qml.BasisState(qml.math.toarray(hf_state), wires=wires)
 
     # Determine how many parameters we expect
     n_singles = len(singles) if use_singles else 0

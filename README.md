@@ -66,6 +66,7 @@ Implemented packages:
   - [vqe](#vqe)
   - [qpe](#qpe)
   - [qite](#qite)
+- [Optional PyTorch experiments](#optional-pytorch-experiments)
 - [Shared Infrastructure](#shared-infrastructure)
 - [Supported Molecule Inputs](#supported-molecule-inputs)
 - [Non-Molecule Mode](#non-molecule-mode)
@@ -275,6 +276,54 @@ Important:
 - `VarQITE` is a state-finding / relaxation method
 - `VarQRTE` is a dynamics method, not an eigensolver
 - for time-independent Hamiltonians, `VarQRTE` should usually conserve energy up to numerical error
+
+## Optional PyTorch experiments
+
+Install from a checkout and run the [H₂ example](scripts/torch_h2.py).
+
+```bash
+python -m pip install -e ".[torch]"
+python scripts/torch_h2.py
+```
+
+The example trains on four bond lengths and holds out 0.9 Å. It compares
+a default UCCSD start with learned parameters, predicts a point on the
+potential energy curve and measures gradient variance and Hessian eigenvalues.
+
+```python
+from vqe.core import run_vqe
+
+result = run_vqe(molecule="H2", interface="torch", optimizer_name="LBFGS",
+                 steps=12, energy_tol=1e-10, plot=False)
+```
+
+Torch support is available through the ground-state Python API for noiseless
+CPU simulations in float64. Choose Adam, AdamW, SGD, RAdam, NAdam or LBFGS.
+Each LBFGS update uses one inner iteration. The cache records the backend,
+Torch version, precision and optimizer. Omitting `interface` keeps the
+PennyLane optimizer and existing cache keys.
+
+- `vqe.torch_backend.torch_energy` accepts problem inputs and returns a
+  differentiable energy QNode and initial tensor. Gradients flow through
+  circuit parameters with the Hamiltonian held fixed.
+- `vqe.torch_models.fit_geometry(features, runs)` learns final parameters
+  from aligned VQE records. Pass `**model.initialization(geometry)` to
+  `run_vqe` for a recorded warm start. Use `target="energy"` to predict
+  energies instead. These predictions have no variational guarantee.
+- `fit_amortized(features, pairs)` trains directly on mean quantum energy.
+  Supply one `torch_energy` pair per row, keeping the same circuit layout,
+  parameter ordering and physical units across geometries.
+- `trainability(energy, samples, hessian=True)` computes sample variances
+  across initializations for each parameter, gradient norms and optional
+  Hessian spectra. To investigate barren plateaus, repeat across qubit
+  counts and depths with `trainability_sweep({"label": (energy, initial)})`.
+  This samples angles uniformly from −π to π for each labeled circuit.
+  A small gradient
+  at a single size does not establish exponential decay.
+
+Features have shape `(geometries, features)`. A vector represents a scan
+of one coordinate. Keep evaluation geometries separate from training and
+include training costs when comparing against ordinary warm starts.
 
 ## Shared Infrastructure
 
